@@ -1,0 +1,574 @@
+/* ============================================================================
+ * 《帝国余烬：暗林法则》THE EMPIRE
+ * 精修去弹窗感极简 FUI + 暗色径向护航衬底 + 3D 旋转标题 + 2.0s 一镜到底上拉转场
+ * ============================================================================ */
+
+@font-face {
+  font-family: "Cinzel";
+  src: url("assets/fonts/cinzel-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Syncopate";
+  src: url("assets/fonts/syncopate-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 启动期隐藏游戏 HUD，镜头落位前最后 0.6s 平滑淡入 */
+body.in-title .hud-top,
+body.in-title .hud-minimap,
+body.in-title .hud-debug,
+body.in-title .hud-bottom-left,
+body.in-title .hud-bottom-center {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+body:not(.in-title) .hud-top,
+body:not(.in-title) .hud-minimap,
+body:not(.in-title) .hud-debug,
+body:not(.in-title) .hud-bottom-left,
+body:not(.in-title) .hud-bottom-center {
+  opacity: 1;
+  transition: opacity 0.65s ease 0.15s, transform 0.65s ease 0.15s;
+}
+
+/* ==================== 1. 全屏 WebGL 主容器（支持透明露出底层真实广阔宇宙） ==================== */
+.title-screen {
+  --emp-mx: 0;
+  --emp-my: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  perspective: 1400px;
+}
+
+.title-screen.hidden {
+  display: none;
+}
+
+.title-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+/* 开场纯黑渐亮帷幔 */
+.title-dark-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: #010207;
+  animation: veilLift 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes veilLift {
+  0%   { opacity: 0.94; }
+  45%  { opacity: 0.42; }
+  100% { opacity: 0; }
+}
+
+/* 柔和暗色径向衬底（位于标题与副标题正后方，压住星门中心高光，确保文字清晰锐利不发白） */
+.title-readability-vignette {
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  width: min(980px, 92vw);
+  height: min(440px, 56vh);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 64% 58% at 50% 48%,
+    rgba(2, 5, 13, 0.72) 0%,
+    rgba(2, 5, 13, 0.42) 44%,
+    rgba(2, 5, 13, 0.12) 72%,
+    rgba(2, 5, 13, 0) 100%
+  );
+  transition: opacity 0.4s ease;
+}
+
+/* ==================== 2. 极简画幅四角刻度与顶部遥测栏 ==================== */
+.fui-viewport-frame {
+  position: absolute;
+  inset: 24px;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.36s ease, transform 0.36s ease;
+}
+
+.fui-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(203, 213, 225, 0.24);
+  border-style: solid;
+  border-width: 0;
+}
+.fui-corner.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.fui-corner.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.fui-corner.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.fui-corner.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+.fui-topbar {
+  position: absolute;
+  top: 28px;
+  left: 44px;
+  right: 44px;
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: "Consolas", "SFMono-Regular", monospace;
+  font-size: 10px;
+  letter-spacing: 2.6px;
+  color: rgba(203, 213, 225, 0.62);
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.telemetry-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.telemetry-dot.offline {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+/* ==================== 3. 居中主构图：3D 旋转分笔画 "THE EMPIRE" ==================== */
+.title-center-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 18vh;
+  pointer-events: none;
+}
+
+.title-orbit-rig {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--emp-my) * -3.5deg)) rotateY(calc(var(--emp-mx) * 4.5deg));
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+}
+
+.empire-monolith-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  font-family: "Cinzel", "Times New Roman", serif;
+  font-size: clamp(38px, 6.0vw, 86px);
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  line-height: 1.05;
+  transform-style: preserve-3d;
+  padding-left: 0.24em;
+}
+
+.monolith-space {
+  display: inline-block;
+  width: 0.55em;
+}
+
+.monolith-char {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+}
+
+.char-shard {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  clip-path: var(--stroke-clip, none);
+  opacity: 0;
+  animation: strokeAssemble 2.55s cubic-bezier(0.16, 1, 0.3, 1) var(--shard-delay, 0.35s) forwards,
+             shardFadeOut 0.16s linear calc(var(--shard-delay, 0.35s) + 2.58s) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes strokeAssemble {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--sx, 0px), var(--sy, 0px), var(--sz, 200px))
+               rotateX(var(--srx, 120deg)) rotateY(var(--sry, 280deg)) rotateZ(var(--srz, 60deg));
+  }
+  18% { opacity: 0.94; }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+}
+
+@keyframes shardFadeOut {
+  to { opacity: 0; }
+}
+
+.char-solid-seal {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  opacity: 0;
+  animation: sealReveal 0.22s ease var(--seal-delay, 3.1s) forwards;
+}
+
+@keyframes sealReveal {
+  to { opacity: 1; }
+}
+
+.char-layer {
+  position: absolute;
+  inset: 0;
+  display: inline-block;
+  backface-visibility: visible;
+}
+
+.char-layer.char-placeholder {
+  position: relative;
+  inset: auto;
+  visibility: hidden;
+  display: inline-block;
+}
+
+.char-layer.depth {
+  color: var(--dc, #3c4b61);
+  transform: translate3d(0, var(--dy, 2px), var(--dz, -4px));
+}
+
+.char-layer.depth.back-shadow {
+  text-shadow: 0 12px 28px rgba(0, 0, 0, 0.96);
+}
+
+.char-layer.face {
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 40%, #8ea1b8 68%, #e2e8f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(2, 6, 16, 0.85));
+}
+
+.char-layer.sheen {
+  background: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, 0.95) 50%, transparent 64%);
+  background-size: 260% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: metalSheen 1.5s cubic-bezier(0.22, 1, 0.36, 1) var(--sheen-delay, 3.2s) forwards;
+}
+
+@keyframes metalSheen {
+  0%   { background-position: 125% 0; }
+  100% { background-position: -35% 0; }
+}
+
+.title-optical-slash {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 108%;
+  height: 1px;
+  transform: translate(-50%, -50%) scaleX(0);
+  background: linear-gradient(90deg, transparent 0%, rgba(186, 230, 253, 0.65) 50%, transparent 100%);
+  opacity: 0;
+  animation: slashSweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) 2.2s forwards;
+}
+
+@keyframes slashSweep {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scaleX(0.05); }
+  40%  { opacity: 0.78; transform: translate(-50%, -50%) scaleX(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.12); }
+}
+
+/* 清晰锐利中英文副标题（配合暗色径向衬底，绝不发白） */
+.title-subtitle-cn {
+  margin-top: 14px;
+  font-size: clamp(14px, 1.45vw, 19px);
+  font-weight: 500;
+  letter-spacing: 0.56em;
+  padding-left: 0.56em;
+  color: #f1f5f9;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 18px rgba(2, 6, 16, 0.92);
+  opacity: 0;
+  animation: fadeSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 2.35s forwards;
+  transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
+.title-tagline {
+  margin-top: 9px;
+  font-family: "Consolas", "SFMono-Regular", monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: rgba(214, 228, 244, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98), 0 0 14px rgba(2, 6, 16, 0.95);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fadeSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 2.55s forwards;
+  transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== 4. 去“弹窗感”极简硬核科幻 FUI 按钮与无框底部功能字 ==================== */
+.title-cta-group {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  pointer-events: auto;
+  opacity: 0;
+  animation: fadeSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 2.75s forwards;
+  transition: opacity 0.36s ease, transform 0.36s ease;
+}
+
+.fui-enter-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 244px;
+  padding: 13px 42px 12px;
+  /* 极低透明度磨砂底色 + 1px 极细冷灰高光边框 */
+  background: rgba(10, 16, 28, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(196, 212, 232, 0.36);
+  color: #f8fafc;
+  cursor: pointer;
+  letter-spacing: 0.28em;
+  box-shadow: inset 0 1px 0 rgba(226, 240, 255, 0.12);
+  transition:
+    background 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.24s ease,
+    letter-spacing 0.28s ease;
+}
+
+.fui-enter-btn:hover {
+  background: rgba(16, 28, 48, 0.42);
+  border-color: rgba(224, 242, 254, 0.85);
+  box-shadow:
+    0 0 22px rgba(125, 211, 252, 0.22),
+    inset 0 0 16px rgba(186, 230, 253, 0.10);
+  letter-spacing: 0.31em;
+}
+
+.fui-enter-btn:focus-visible {
+  outline: 1px solid #7dd3fc;
+  outline-offset: 4px;
+}
+
+.fui-btn-cn {
+  font-size: 15px;
+  font-weight: 500;
+  padding-left: 0.28em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+}
+
+.fui-btn-en {
+  margin-top: 4px;
+  font-family: "Consolas", monospace;
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  color: rgba(196, 224, 248, 0.78);
+  padding-left: 0.34em;
+}
+
+/* 四角微弱 L 形准星刻度 */
+.fui-enter-btn .reticle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-color: rgba(226, 240, 255, 0.78);
+  border-style: solid;
+  border-width: 0;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease;
+}
+.fui-enter-btn .r-tl { top: -3px; left: -3px; border-top-width: 1px; border-left-width: 1px; }
+.fui-enter-btn .r-tr { top: -3px; right: -3px; border-top-width: 1px; border-right-width: 1px; }
+.fui-enter-btn .r-bl { bottom: -3px; left: -3px; border-bottom-width: 1px; border-left-width: 1px; }
+.fui-enter-btn .r-br { bottom: -3px; right: -3px; border-bottom-width: 1px; border-right-width: 1px; }
+.fui-enter-btn:hover .r-tl { transform: translate(-3px, -3px); border-color: #ffffff; }
+.fui-enter-btn:hover .r-tr { transform: translate(3px, -3px); border-color: #ffffff; }
+.fui-enter-btn:hover .r-bl { transform: translate(-3px, 3px); border-color: #ffffff; }
+.fui-enter-btn:hover .r-br { transform: translate(3px, 3px); border-color: #ffffff; }
+
+/* 底部功能栏：彻底去除深色条状背景框，仅保留精致极细字与悬停微光 */
+.fui-sub-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.fui-link-btn {
+  background: transparent;
+  border: none;
+  color: rgba(214, 226, 240, 0.78);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  cursor: pointer;
+  padding: 3px 4px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  transition: color 0.22s ease, text-shadow 0.22s ease;
+}
+
+.fui-link-btn:hover {
+  color: #f0f9ff;
+  text-shadow: 0 0 12px rgba(125, 211, 252, 0.85), 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.fui-sep {
+  width: 1px;
+  height: 9px;
+  background: rgba(186, 204, 224, 0.28);
+}
+
+/* ==================== 5. 点击“开始游戏” 0.0s - 0.4s 电影感收起动画 ==================== */
+.title-screen.launching .title-orbit-rig {
+  opacity: 0 !important;
+  transform: translate3d(0, -42px, 0) scale(1.04) !important;
+}
+
+.title-screen.launching .title-subtitle-cn,
+.title-screen.launching .title-tagline {
+  opacity: 0 !important;
+  transform: translate3d(0, -28px, 0) !important;
+}
+
+.title-screen.launching .title-cta-group {
+  opacity: 0 !important;
+  transform: scaleX(1.16) translateY(8px) !important;
+  pointer-events: none;
+}
+
+.title-screen.launching .title-readability-vignette,
+.title-screen.launching .fui-topbar,
+.title-screen.launching .fui-viewport-frame {
+  opacity: 0 !important;
+}
+
+/* ==================== 6. 帝国背景档案弹窗 ==================== */
+.lore-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(2, 6, 16, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lore-modal-backdrop.hidden {
+  display: none;
+}
+
+.lore-modal {
+  width: min(680px, 94vw);
+  background: rgba(7, 14, 28, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+  color: #e2e8f0;
+  padding: 26px 30px;
+}
+
+.lore-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.lore-modal-head h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  color: #e0f2fe;
+}
+
+.btn-sci-ghost {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  color: #cbd5e1;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-sci-ghost:hover {
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+.lore-modal-body p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: rgba(226, 232, 240, 0.86);
+  margin: 0 0 12px;
+}
+
+.lore-highlight { color: #7dd3fc; font-weight: 600; }
+.lore-warn { color: #fca5a5; font-weight: 600; }
+
+.lore-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.lore-rule-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(203, 213, 225, 0.85);
+}
+
+.lore-rule-card strong {
+  display: block;
+  color: #bae6fd;
+  margin-bottom: 4px;
+  letter-spacing: 0.08em;
+}

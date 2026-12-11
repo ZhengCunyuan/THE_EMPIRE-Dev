@@ -1,0 +1,40 @@
+# ============================================================================
+# 《帝国余烬：暗林法则》(The Empire) Git 忽略规则 (.gitignore)
+# ============================================================================
+
+# 1. 密钥与本地环境变量（绝对禁止提交，仅保留模板 .env.example）
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# 2. 依赖目录、Python 缓存与系统垃圾文件
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 3. C 语言编译产物与运行日志（empire_core.dll / empire_cli.exe 可随时通过 build.bat 重新编译）
+*.o
+*.obj
+*.log
+build/*.dll
+build/*.exe
+build/*.o
+build/*.txt
+
+# 4. 临时大文件、Blender 备份、渲染成品与浏览器验收临时截图
+*.blend1
+*.blend2
+*.tmp
+*.bak
+trailer/out/*.mp4
+browser_sandbox/
+browser_evidence/
+screenshots/
+public/models/*_raw.glb
+*.zip
