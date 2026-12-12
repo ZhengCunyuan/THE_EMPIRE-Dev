@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { opticalGlow } from './firmament.js?v=38';
+import { opticalGlow } from './firmament.js?v=39';
 
 const lerp=T.MathUtils.lerp;
 const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);

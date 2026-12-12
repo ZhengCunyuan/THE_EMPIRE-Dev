@@ -14,8 +14,8 @@ const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const PALETTE = Object.fromEntries(Object.entries({
-  player: "#55b9ee", ally: "#65cbd4", hostile: "#fa8864",
-  heavy: "#ff5b72", turret: "#ed71ba", plasma: "#ffad66", embers: "#ea5023",
+  player: "#39aeff", ally: "#65cbd4", hostile: "#fa8864",
+  heavy: "#ff9b39", turret: "#ed71ba", plasma: "#ffad66", embers: "#ea5023",
   shield: "#52adf4", blink: "#73daff", recon: "#eaca7f",
   radar: "#8ecac4", jamming: "#b18cf6", invasion: "#d772f0",
   loot: "#e6c077", heal: "#76dfae", white: "#fff4e8",
@@ -55,22 +55,49 @@ const VISUAL_FOOTER = `
   #include <colorspace_fragment>
 `;
 
+// Extrude one ribbon in view space. A crossed pair doubles the radiance
+// at certain angles and produces a flickering seam as the beam rotates.
+const BEAM_VERTEX = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    vec4 center = modelViewMatrix * vec4(position.x,0.,0.,1.);
+    vec3 axis = modelViewMatrix[0].xyz;
+    vec2 tangent = axis.xy * -center.z + center.xy * axis.z;
+    vec2 side = vec2(-tangent.y,tangent.x) / max(length(tangent),.00001);
+    center.xy += side * position.y * length(modelViewMatrix[1].xyz);
+    gl_Position = projectionMatrix * center;
+  }
+`;
+
 const BEAM_FRAGMENT = `
   ${VISUAL_HEADER}
   void main() {
-    vec2 p = vUv;
-    float drift = sin(p.x * 94.0 - now * 38.0 + seed) * 0.019;
-    float axis = abs(2.0 * p.y - 1.0 + drift);
-    float blur = max(0.01, fwidth(axis));
-    float core = exp(-pow(axis / (0.093 + blur * .4), 2.0));
-    float sheath = exp(-pow(axis / .29, 2.0));
-    float haze = exp(-axis * axis * 8.0) * (1.0 - smoothstep(.61, 1.0, axis));
-    float ripple = .79 + .21 * sin(p.x * 51.0 - now * 54.0 + seed);
-    float gate = smoothstep(0.0, .025, p.x) * (1.0 - smoothstep(.975, 1.0, p.x));
-    float packets = smoothstep(-.48, .68, sin(p.x * 76.0 - now * 13.0));
-    float intensity = mix(1.0, .29 + .71 * packets, mode);
-    vec3 rgb = c * (haze * .46 + sheath * (1.14 + .76 * ripple)) + vec3(1.0, .94, .86) * core * 2.35;
-    gl_FragColor = vec4(rgb, a * gate * intensity * (.82 + .18 * ripple));
+    float u = vUv.x;
+    float y = vUv.y*2.-1.;
+    float pixel = max(.001,length(vec2(dFdx(y),dFdy(y))));
+    float r = abs(y);
+    float heavy = step(1.5,mode);
+    float link = step(.5,mode)*(1.-heavy);
+    float wave = fract(now*1.68 + seed*.17)-u;
+    float surge = exp(-wave*wave*160.);
+    float power = .94+.06*sin(now*15.+seed)+.28*surge;
+    float width = mix(.038,.056,heavy) * (1.-.28*u);
+    // Analytic coverage keeps a distant subpixel beam continuous.
+    float edge = max(width,.50*pixel);
+    float core = 1.-smoothstep(max(0.,edge-.65*pixel),edge+.65*pixel,r);
+    float corona = exp(-r*13.);
+    float scatter = exp(-r*r*8.)*(1.-smoothstep(.63,1.,r));
+    float source = exp(-u*14.);
+    float gate = smoothstep(0.,.006,u)*(1.-smoothstep(.91,1.,u));
+    float packets = .24+.76*smoothstep(-.48,.68,sin(u*76.-now*13.));
+    vec3 hot = mix(vec3(.79,.93,1.),vec3(1.,.92,.69),heavy);
+    vec3 rgb = hot * core * (2.5+heavy+source);
+    rgb += c * (corona*1.46 + scatter*(.115+.27*source+.057*surge));
+    // Close-spaced refractive fringes collapse toward the far end of the lance.
+    float rim = (r-.18*(1.-.52*u)) / max(.017,pixel*.66);
+    rgb += c * heavy * exp(-rim*rim) * (.25+surge*.62+source);
+    gl_FragColor = vec4(rgb, a*gate*power*mix(1.,packets,link));
     ${VISUAL_FOOTER}
   }
 `;
@@ -85,8 +112,16 @@ const FLASH_FRAGMENT = `
     float rays = exp(-abs(p.y) * 78.0 - abs(p.x) * 3.9);
     rays += exp(-abs(p.x) * 93.0 - abs(p.y) * 5.0) * .39;
     rays *= 1.0 - smoothstep(.72, 1.0, r);
-    float modulation = .9 + .1 * sin(now * 49.0 + seed);
+    float modulation = .94 + .06 * sin(now * 24.0 + seed);
     vec3 rgb = c * (halo * .88 + rays * mode + kern * .64) + vec3(1.0, .91, .76) * kern * 2.2;
+    if (mode > 1.9) {
+      // Narrow diffraction streak with a compact hot spot, not a full-screen bloom.
+      float streak = exp(-abs(p.y)*135.-abs(p.x)*3.8);
+      float lens = exp(-r*r*19.);
+      rgb = c*(.18*lens + 1.45*streak + .72*exp(-r*r*72.))
+          + vec3(1.,.94,.80)*3.7*exp(-r*r*490.);
+      rgb *= 1.-smoothstep(.72,1.,r);
+    }
     gl_FragColor = vec4(rgb, a * modulation);
     ${VISUAL_FOOTER}
   }
@@ -213,7 +248,7 @@ const PARTICLE_FRAGMENT = `
   void main() {
     vec2 p = 2.0 * gl_PointCoord - 1.0;
     vec2 aligned = vec2(dot(p, vHeading), dot(p, vec2(-vHeading.y, vHeading.x)));
-    float streak = mix(2.3, 9.0, vShape.z);
+    float streak = mix(9., 39., vShape.z);
     float gauss = exp(-aligned.x * aligned.x * 3.5 - aligned.y * aligned.y * streak);
     float head = exp(-dot(p, p) * 17.0);
     float mask = 1.0 - smoothstep(.78, 1.0, length(p));
@@ -274,11 +309,10 @@ export class BattleEffects {
 
     // Pools reuse materials, GPU geometry and sprite batches between frames and matches.
     const beamV = new THREE.PlaneGeometry(1, 2);
-    const beamH = beamV.clone().rotateX(-Math.PI / 2);
     const ground = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     const hemisphere = new THREE.SphereGeometry(1, 48, 22, 0, TAU, 0, Math.PI / 2);
     this.pools = {
-      beam: { geometry: [beamV, beamH], vertex: VERTEX, fragment: BEAM_FRAGMENT, limit: 210 },
+      beam: { geometry: beamV, vertex: BEAM_VERTEX, fragment: BEAM_FRAGMENT, limit: 210 },
       field: { geometry: ground, vertex: VERTEX, fragment: FIELD_FRAGMENT, limit: 155 },
       flash: { geometry: new THREE.PlaneGeometry(2, 2), vertex: BILLBOARD_VERTEX, fragment: FLASH_FRAGMENT, limit: 145 },
       shield: { geometry: hemisphere, vertex: SHIELD_VERTEX, fragment: SHIELD_FRAGMENT, limit: 40 },
@@ -342,7 +376,7 @@ export class BattleEffects {
     this.root.removeFromParent();
     for (const pool of Object.values(this.pools)) {
       for (const item of pool.items) item.userData.material.dispose();
-      for (const geometry of [pool.geometry].flat()) geometry?.dispose();
+      pool.geometry.dispose();
     }
     this.particleGeometry.dispose();
     this.particleMaterial.dispose();
@@ -363,22 +397,12 @@ export class BattleEffects {
     let node = pool.items[pool.used++];
     if (!node) {
       const material = visualMaterial(pool.vertex, pool.fragment);
-      if (name === "beam") {
+      node = new THREE.Mesh(pool.geometry, material);
+      if (name !== "shield") {
         material.side = THREE.DoubleSide;
         material.forceSinglePass = true;
-        node = new THREE.Group();
-        for (const plane of pool.geometry) node.add(new THREE.Mesh(plane, material));
-      } else {
-        node = new THREE.Mesh(pool.geometry, material);
-        if (name === "flash") {
-          node.frustumCulled = false;
-          material.side = THREE.DoubleSide;
-          material.forceSinglePass = true;
-        } else if (name === "field") {
-          material.side = THREE.DoubleSide;
-          material.forceSinglePass = true;
-        }
       }
+      if (name === "flash") node.frustumCulled = false;
       node.traverse((child) => { child.renderOrder = name === "field" ? 18 : 20; });
       node.userData.material = material;
       pool.items.push(node);
@@ -402,7 +426,7 @@ export class BattleEffects {
     const n = this._node("beam", color, alpha, 0, mode, seed);
     if (!n) return;
     n.position.set((ax + bx) * .5, (height + endHeight) * .5, (az + bz) * .5);
-    n.scale.set(length, width, width);
+    n.scale.set(length, width * 1.95, width);
     n.quaternion.setFromUnitVectors(this.xAxis, this.axis.divideScalar(length));
   }
 
@@ -419,7 +443,7 @@ export class BattleEffects {
     const node = this._node("flash", color, alpha, 0, flare, seed);
     if (!node) return;
     node.position.set(x, y, z);
-    node.scale.setScalar(size);
+    node.scale.set(flare > 1.9 ? size*1.8 : size, size, size);
   }
 
   _shield(x, z, radius, alpha, health, large, shock) {
@@ -584,6 +608,7 @@ export class BattleEffects {
     let best = Infinity;
     for (const candidate of candidates) {
       if (candidate === source || candidate.alive === 0 || candidate.stealthed) continue;
+      if (candidate.id === source.id && candidate.type === source.type) continue;
       const dx = candidate.x - x;
       const dz = candidate.y - z;
       const error = dx * dx + dz * dz;
@@ -596,20 +621,32 @@ export class BattleEffects {
     }
     if (!target) return false;
     const shield = target.shield > 0;
-    this._light(x, z, height, unitShot ? 9 : 16, shield ? PALETTE.shield : PALETTE.plasma, .89, .57, source.id);
-    if ((this.hitClock.get(key) ?? -1) > this.now) return true;
+    // The simulation reports the hit along the beam axis. Show the impact
+    // where the visible field intersects the incoming light, not at its center.
+    if (shield) {
+      const dx = Math.cos(angle), dz = Math.sin(angle);
+      const lateral = dx*(target.y-z) - dz*(target.x-x);
+      const along = dx*(x-target.x) + dz*(z-target.y);
+      const lift = (height-.7)/.88;
+      const chord = Math.sqrt(Math.max(0,32*32-lateral*lateral-lift*lift));
+      const offset = Math.min(Math.hypot(x-source.x,z-source.y),Math.max(0,along+chord));
+      x -= dx*offset;
+      z -= dz*offset;
+    }
+    this._light(x, z, height, unitShot ? 12 : 23, shield ? PALETTE.shield : PALETTE.plasma, 1.06, 2, source.id);
+    if ((this.hitClock.get(key) ?? -1) > this.now) return { x, z };
     this.hitClock.set(key, this.now + .059);
     if (shield) {
       const shieldKey = `fleet:${target.id}`;
       if (this.now - (this.shocks.get(shieldKey)?.time ?? -10) > .26) {
-        this.shocks.set(shieldKey, { time: this.now, x: -Math.cos(angle), z: -Math.sin(angle) });
+        this.shocks.set(shieldKey, { time: this.now, x: (x-target.x)/32, z: (z-target.y)/32 });
       }
     }
     this._spark(x, z, height, shield ? PALETTE.shield : color, {
-      count: unitShot ? 3 : 8, speed: unitShot ? 84 : 139, size: unitShot ? 6 : 9, life: .49,
+      count: unitShot ? 3 : 9, speed: unitShot ? 75 : 122, size: unitShot ? 4 : 6, life: .35,
       direction: angle + Math.PI, spread: 2.35,
     });
-    return true;
+    return { x, z };
   }
 
   _drawFleet(f) {
@@ -622,11 +659,11 @@ export class BattleEffects {
       const shortened = f.laserLen < f.range - .2;
       const hit = shortened && this._contact(f, x, z, f.laserAngle, false, PALETTE.plasma, 7, `f:${f.id}`);
       if (!shortened || hit || this._visible(x, z)) {
-        this._beam(f.x, f.y, x, z, 7, 5.4, color, .82, 0, seed);
+        this._beam(f.x, f.y, hit?.x ?? x, hit?.z ?? z, 7, 5.4, color, .82, 0, seed);
       } else {
         this._clippedBeam(f.x, f.y, x, z, 7, 5.4, color, .82, 0, seed);
       }
-      this._light(f.x, f.y, 7, 12, color, .87, .29, seed);
+      this._light(f.x, f.y, 7, 15, color, .89, 2, seed);
     }
     if (f.shield > 0) {
       this._shield(f.x, f.y, 32, .81 * clamp01(3.8 * f.shield), 1, false, this.shocks.get(`fleet:${f.id}`));
@@ -673,7 +710,7 @@ export class BattleEffects {
     const width = turret ? 7.6 : phantom ? 5.4 : 2.75;
     const hit = this._contact(u, u.ex, u.ey, angle, true, turret ? PALETTE.turret : PALETTE.plasma, height, `u:${u.id}`);
     if (hit || this._visible(u.ex, u.ey)) {
-      this._beam(u.x, u.y, u.ex, u.ey, height, width, color, .82, 0, seed);
+      this._beam(u.x, u.y, hit?.x ?? u.ex, hit?.z ?? u.ey, height, width, color, .82, 0, seed);
     } else {
       this._clippedBeam(u.x, u.y, u.ex, u.ey, height, width, color, .78, 0, seed);
     }
@@ -694,16 +731,16 @@ export class BattleEffects {
       this._shield(fx.x, fx.y, fx.r, alpha, health, true, this.shocks.get(key));
       this._ring(fx.x, fx.y, fx.r, PALETTE.shield, alpha * .52, 1, 0, seed, 3);
     } else if (fx.type === EFFECT.LANCE) {
-      const width = fx.r * (.33 + .62 * progress ** .65);
-      const alpha = .89 * progress ** .67;
+      const width = fx.r * (.24 + .66 * progress ** 1.35);
+      const alpha = Math.min(1.2, 1.5 * progress ** 1.15);
       const owner = this.fleets.get(fx.owner);
       if (owner || this.godView) {
-        this._beam(fx.x, fx.y, fx.ex, fx.ey, 10, width, PALETTE.heavy, alpha, 0, seed);
-        this._light(fx.x, fx.y, 10, 37, PALETTE.heavy, 1.32 * progress ** 2.5, .9, seed);
+        this._beam(fx.x, fx.y, fx.ex, fx.ey, 10, width, PALETTE.heavy, alpha, 2, seed);
+        this._light(fx.x, fx.y, 10, 35, PALETTE.heavy, 1.42 * progress ** 2.5, 2, seed);
       } else {
         // The export still contains the hidden origin. Render only visible intervals and no muzzle.
         const conceal = Math.min(.45, 40 / Math.max(1, Math.hypot(fx.ex - fx.x, fx.ey - fx.y)));
-        this._clippedBeam(fx.x, fx.y, fx.ex, fx.ey, 10, width, PALETTE.heavy, alpha, 0, seed, conceal);
+        this._clippedBeam(fx.x, fx.y, fx.ex, fx.ey, 10, width, PALETTE.heavy, alpha, 2, seed, conceal);
       }
     } else if (fx.type === EFFECT.BLINK) {
       const alpha = progress ** 1.4;
@@ -758,7 +795,7 @@ export class BattleEffects {
       }
     } else if (fx.type === EFFECT.LANCE && fresh && (this.fleets.has(fx.owner) || this.godView)) {
       const angle = Math.atan2(fx.ey - y, fx.ex - x);
-      this._spark(x, y, 10, PALETTE.heavy, { count: 28, speed: 199, size: 11, life: .57, direction: angle, spread: 1.3 });
+      this._spark(x, y, 10, PALETTE.heavy, { count: 18, speed: 216, size: 7, life: .34, direction: angle, spread: .44 });
     }
   }
 

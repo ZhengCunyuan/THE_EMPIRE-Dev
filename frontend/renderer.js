@@ -5,15 +5,15 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { setupTitle } from './title_fleet_3d.js?v=38';
-import { mountReflection } from './lighting.js?v=38';
-import { Shipyard } from './shipyard.js?v=38';
-import { Squadrons } from './squadrons.js?v=38';
-import { OrbitalBodies } from './orbital_bodies.js?v=38';
-import { BattleEffects } from './battle_effects.js?v=38';
-import { TransitGate } from './transit.js?v=38';
-import { Firmament } from './firmament.js?v=38';
-import { Tactical } from './tactical.js?v=38';
+import { setupTitle } from './title_fleet_3d.js?v=39';
+import { mountReflection } from './lighting.js?v=39';
+import { Shipyard } from './shipyard.js?v=39';
+import { Squadrons } from './squadrons.js?v=39';
+import { OrbitalBodies } from './orbital_bodies.js?v=39';
+import { BattleEffects } from './battle_effects.js?v=39';
+import { TransitGate } from './transit.js?v=39';
+import { Firmament } from './firmament.js?v=39';
+import { Tactical } from './tactical.js?v=39';
 
 const smooth=(a,b,v)=>T.MathUtils.smoothstep(v,a,b);
 const mix=T.MathUtils.lerp;
@@ -43,20 +43,9 @@ export class SpaceRenderer {
     this.bloom=new UnrealBloomPass(new T.Vector2(640,360),.53,.56,.85);
     composer.addPass(new RenderPass(scene,this.camera));
     composer.addPass(this.bloom);
-    // Resolve high-contrast subpixel seams in linear light before filmic mapping.
+    // Keep the battle pass pixel-aligned. Never average adjacent pixels or frames.
     const output=new OutputPass();
-    this.texel=new T.Vector2();
-    output.material.uniforms.sampleStep={value:this.texel};
-    output.material.fragmentShader=output.material.fragmentShader.replace('void main()', 'uniform vec2 sampleStep; void main()');
     output.material.fragmentShader=output.material.fragmentShader.replace('// tone mapping', `
-      vec2 stepUV=sampleStep;
-      vec3 a=texture2D(tDiffuse,vUv+stepUV).rgb;
-      vec3 b=texture2D(tDiffuse,vUv-stepUV).rgb;
-      vec3 c=texture2D(tDiffuse,vUv+stepUV*vec2(-1.,1.)).rgb;
-      vec3 d=texture2D(tDiffuse,vUv+stepUV*vec2(1.,-1.)).rgb;
-      vec3 edge=max(abs(a-b),abs(c-d));
-      float resolve=smoothstep(.018,.13,max(edge.r,max(edge.g,edge.b)));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,.25*(a+b+c+d),resolve*.61);
       vec2 axis=vUv-.5;
       gl_FragColor.rgb*=1.-.80*dot(axis,axis);
     `);
@@ -108,15 +97,14 @@ export class SpaceRenderer {
   }
   resize(){
     const w=innerWidth,h=Math.max(1,innerHeight);
-    // Cap the postprocess footprint on large panels. Text and targeting stay at native DPI.
-    const pr=Math.min(devicePixelRatio,1.65,Math.sqrt(1710000/(w*h)));
+    // Match the physical framebuffer through 1080p, including Windows scaling.
+    const pr=Math.min(devicePixelRatio,2,Math.sqrt(2560000/(w*h)));
     this.camera.aspect=w/h;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w,h,false);
     this.composer.setPixelRatio(pr);
     this.composer.setSize(w,h);
-    this.texel.set(.52/(w*pr),.52/(h*pr));
     const factor=Math.min(pr,830/w,610/h);
     this.bloom.setSize(Math.round(w*factor),Math.round(h*factor));
     this.pixels=Math.max(.78,pr*h/1080);
@@ -188,13 +176,16 @@ export class SpaceRenderer {
     this.gate.structure.visible=true;
     this.gate.update(t,shipZ,speed,fit);
     fleet.transit(t,elapsed,progress,shipZ,fit,p);
-    this.bloom.strength=.32+.16*speed;
+    this.bloom.enabled=true;
+    this.bloom.strength=(.32+.16*speed)*(1-lift);
     this.rim.intensity=.52+1.1*speed;
     this.key.intensity=2.75+1.42*lift;
     this.fill.intensity=1.05+.55*lift;
     return speed;
   }
   fly(p,dt){
+    // Local emissive shaders replace the multi-resolution blur chain in flight.
+    this.bloom.enabled=false;
     this.gate.structure.visible=false;
     for(const {body} of this.fleet.wings)body.visible=false;
     this.gate.wave.intensity=0;

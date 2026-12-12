@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { makeWorld } from './orbital_bodies.js?v=38';
+import { makeWorld } from './orbital_bodies.js?v=39';
 
 const TAU = Math.PI * 2;
 function sequence(seed) {
@@ -61,7 +61,8 @@ export class Firmament {
           gl_FragColor=vec4(color,1.);
         }`
     }));
-    this.sky.renderOrder=-100;
+    // Render after opaque worlds so occluded background pixels can skip the shader.
+    this.sky.renderOrder=100;
     scene.add(this.sky);
     const rand = sequence(91987);
     const points=[],colors=[],sizes=[];

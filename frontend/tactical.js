@@ -391,7 +391,9 @@ export class Tactical {
       }
       this.range(player, player.range, 'attack', `射程 ${Math.round(player.range)}`);
       this.range(player, player.vision, 'sensor', `视野 ${Math.round(player.vision)}`);
-      this.actualAim(player);
+      // A projected pointer below a live beam looks like a second, offset beam.
+      const firingLance = state.effects?.some(fx => fx.owner === player.id && fx.type === 3);
+      if (!player.firing && !firingLance) this.actualAim(player);
     }
 
     if (target) this.objectLabel(target, true);

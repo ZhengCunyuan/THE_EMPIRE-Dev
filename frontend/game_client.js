@@ -1,30 +1,30 @@
-import {tailOverlap} from './battle_effects.js?v=38';
-import {SpaceRenderer} from './renderer.js?v=38';
+import {tailOverlap} from './battle_effects.js?v=39';
+import {SpaceRenderer} from './renderer.js?v=39';
 /**
  * 《帝国余烬：暗林法则》WebSocket 客户端与键鼠交互控制器
  */
 (function () {
-  // Buffer ~2–3 ticks. Only interpolate positions, never input, fog or combat events.
+  // Buffer two simulation ticks. Only interpolate positions, never input, fog or combat events.
   const samples = [];
+  const delay = 2 / 60;
   let playTime, lastPaint;
   function remember(st) {
     const prev = samples.at(-1);
     if (prev && st.frame === prev.frame && st.frame !== 0) return;
     if (!prev || st.frame < prev.frame || !st.frame || st.time - prev.time > .25) {
       samples.length = 0;
-      playTime = st.time - .045;
+      playTime = st.time - delay;
       lastPaint = performance.now();
     }
     samples.push(st);
     if (samples.length > 12) samples.shift();
   }
 
-  function visualState(st) {
+  function visualState(st, now) {
     if (!st || samples.length < 2) return st;
-    const now = performance.now();
-    const dt = (now - lastPaint) / 1000;
+    const dt = Math.max(0, now - lastPaint) / 1000;
     lastPaint = now;
-    const error = st.time - .045 - (playTime + dt);
+    const error = st.time - delay - (playTime + dt);
     // Correct drift slowly instead of replicating WebSocket arrival jitter.
     playTime = Math.min(st.time, playTime + dt *
       (1 + Math.max(-.10, Math.min(.10, error * 5))));
@@ -311,7 +311,7 @@ import {SpaceRenderer} from './renderer.js?v=38';
   });
 
   // 主渲染与输入采样循环
-  function tick() {
+  function tick(frameTime) {
     let mx = 0, my = 0;
     if (keys["w"] || keys["arrowup"]) my -= 1;
     if (keys["s"] || keys["arrowdown"]) my += 1;
@@ -319,7 +319,7 @@ import {SpaceRenderer} from './renderer.js?v=38';
     if (keys["d"] || keys["arrowright"]) mx += 1;
 
     // Resolve the pointer with the same camera matrix used to draw this frame.
-    const aimWorld = renderer.render(visualState(latestState), mouseScreen, !!godView)
+    const aimWorld = renderer.render(visualState(latestState, frameTime), mouseScreen, !!godView)
       || renderer.screenToWorld(mouseScreen.x, mouseScreen.y);
 
     if (ws && ws.readyState === WebSocket.OPEN) {
