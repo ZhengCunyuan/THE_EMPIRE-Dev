@@ -1,70 +1,41 @@
-# 《帝国余烬：暗林法则》（*The Empire: Ember Protocol*）小组实训工程
+# 帝国余烬 · 暗林法则 | THE EMPIRE
 
-本工程是面向四人小组协作的 C 语言课程实训项目。底层核心逻辑、图形渲染、键鼠控制、外部 AI 舰长与 18 项技能系统均由公共底座承担；四位同学仅需立足《C语言程序设计》**第 1 ~ 8 章**知识体系，各自独立完善所属模块的一份 `.c` 文件即可联合编译运行。
+当前开发目录为 THE_EMPIRE_Main，主分支为 `main`。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
 
----
+## 按任务定位
 
-## 一、工程目录总览（解压即用，全部采用相对路径）
+| 任务 | 先读这些文件 |
+|---|---|
+| 启动、操作和版本说明 | [V37.md](V37.md)、`run_v37.bat`、`build.bat` |
+| C 语言四人分工 | `src/combat.c` 运动战斗、`vision.c` 视野、`skill.c` 资源技能、`alliance.c` 结盟。公共常量见 `include/game_types.h` |
+| 技能及 AI | `src/skills/`、`src/core.c`、`src/bot.c` |
+| 传输与输入 | `src/bridge_api.c` → `server/game_server.py` → `frontend/game_client.js` |
+| 菜单、镜头和穿门 | `frontend/index.html`、`title_fleet_3d.js`、`title_screen.css`、`renderer.js`、`transit.js` |
+| 舰船与场景 | `frontend/shipyard.js`、`squadrons.js`、`lighting.js`、`firmament.js`、`orbital_bodies.js` |
+| 战斗、仪表与音效 | `frontend/battle_effects.js`、`tactical.js`、`cockpit.js`、`cockpit.css`、`style.css`、`sfx.js` |
+| 美术方向 | [PIPELINE.md](PIPELINE.md)、`handover_references/` 中的 V29 色调图。沿用禁用 Adobe 的约定，端口以 V37 为准 |
+| 课程、资产与宣传片 | `开发指导与头文件速查手册/`、`scripts/`、`trailer/`，按需查看 |
 
-```text
-The Empire/
-├── README.md                                  # 本工程总入口说明
-├── build.bat                                  # Windows 一键编译脚本（标准模式 / demo 预览模式）
-├── run_game.bat                               # 启动正式联调图形界面（运行四位组员写的 C 代码）
-├── run_demo.bat                               # 启动底座沙盒预览界面（开发前期体验参考用）
-├── Makefile                                   # MSYS2 / MinGW / Linux 通用构建文件
-│
-├── 开发指导与头文件速查手册/                     # 【必读文档与查询字典】
-│   ├── 00_小组实训总纲与教材前八章映射.md          # 教材知识点对照、最新规则与运行说明
-│   ├── 01_全局头文件与接口查询字典.md             # 全部 14 个头文件的结构、常量、函数与调用字典
-│   ├── 02_成员1详细实训指南_运动控制与旋转激光(combat).md
-│   ├── 03_成员2详细实训指南_战争迷雾与情报侦测(vision).md
-│   ├── 04_成员3详细实训指南_资源分布编排与技能管理(skill).md
-│   └── 05_成员4详细实训指南_三人小队结盟与终局破盟(alliance).md
-│
-├── include/                                   # 全部 C 语言头文件（只读契约与底座工具）
-│   ├── game_types.h                           # 全局常量、枚举、结构体与 GameState 总表
-│   ├── core.h                                 # 底座主循环与角度/敌我/伤害/事件/随机数工具
-│   ├── combat.h / vision.h / skill.h / alliance.h   # 四位组员各自模块的对外接口声明
-│   ├── bot.h / bridge_api.h                   # 外部 AI 与动态库桥接声明
-│   └── skills/                                # 18 项技能独立头文件与统一注册表
-│       ├── skill_defs.h                       # 18 项技能数值常量与 SkillMeta 元数据
-│       ├── skill_registry.h                   # 统一注册表（含 skill_execute_cast 等）
-│       └── sk_*.h                             # 6 个分类技能模块头文件
-│
-├── src/                                       # 全部 C 语言源文件
-│   ├── combat.c                               # 【成员 1 编写区】运动、碰撞与旋转激光
-│   ├── vision.c                               # 【成员 2 编写区】战争迷雾与多源情报侦测
-│   ├── skill.c                                # 【成员 3 编写区】资源编排、拾取、背包与继承
-│   ├── alliance.c                             # 【成员 4 编写区】三人小队单向结盟与终局破盟
-│   ├── core.c / bot.c / bridge_api.c / main.c # AI 公共底座与 32 项自动化自检程序
-│   └── skills/*.c                             # 18 项技能完整底层实现
-│
-├── server/game_server.py                      # Python 标准库 ctypes + WebSocket 60FPS 桥接服务
-├── frontend/                                  # 深空科幻 Canvas2D 渲染器与战术 HUD
-└── build/                                     # 编译输出目录（empire_cli.exe / empire_core.dll）
+正式玩法由 C 内核判定，Python 通过 ctypes 连接 DLL，Three.js 负责呈现。当前有 20 种技能和资源。课程资料中的早期数值及分工以实际源码为准。备用入口 `run_game.bat` 和 `run_demo.bat` 分别运行默认端口正式版与沙盒版。
+
+## 检查和追溯
+
+在本目录的 PowerShell 中运行。重新编译前关闭使用本仓库 DLL 的服务。
+
+```powershell
+.\build.bat
+.\build\empire_cli.exe
+git status --short
+git log --oneline --decorate -5
+git diff --stat v37-main..HEAD
 ```
 
----
+| 标签 | 内容 |
+|---|---|
+| `v0.1-stargate-ui` | 从本机旧仓库导入的已提交里程碑。至原始 V37 之间没有逐次开发记录 |
+| `v37-original` | 原交接包 140 个文件，排除自动生成的 DLL 和 EXE |
+| `v37-main` | 整理后的工作基线，游戏启动、编译和前端依赖共 76 个文件 |
 
-## 二、环境要求与快速启动
+工作版的 `frontend/` 只放当前使用或声明的 42 个文件。原版另外 28 个中，3 个历史模型保存在 `archive/models/`，其余 25 个及旧入口 `run_v36.bat` 可从原始标签找回。旧交接手册和旧 README 放在 `archive/`，其中的相对链接以原始目录为准。
 
-1. **前置环境（Windows 任意电脑）**：
-   - **GCC 编译器**（如 MSYS2 / MinGW-w64，终端运行 `gcc --version` 可输出版本即可）；
-   - **Python 3.x**（无需安装任何第三方 pip 包，纯标准库运行）。
-2. **四步上手流程**：
-   - 第一步：先阅读 [00_小组实训总纲与教材前八章映射.md](开发指导与头文件速查手册/00_小组实训总纲与教材前八章映射.md) 与 [01_全局头文件与接口查询字典.md](开发指导与头文件速查手册/01_全局头文件与接口查询字典.md)；
-   - 第二步：双击 `run_demo.bat` 体验游戏画面、旋转激光手感、战争迷雾效果以及右侧测试台的 18 项技能效果；
-   - 第三步：按自己名下的详细实训指南（`02_` 至 `05_`），在 `src/` 下对应 `.c` 文件中完成代码编写；
-   - 第四步：双击 `build.bat` 确认 **0 错误 0 警告**，再双击 `run_game.bat` 在真实浏览器窗口中验证你的 C 代码！
-
----
-
-## 三、文档索引
-
-- [00_小组实训总纲与教材前八章映射.md](开发指导与头文件速查手册/00_小组实训总纲与教材前八章映射.md)
-- [01_全局头文件与接口查询字典.md](开发指导与头文件速查手册/01_全局头文件与接口查询字典.md)
-- [02_成员1详细实训指南_运动控制与旋转激光(combat).md](开发指导与头文件速查手册/02_成员1详细实训指南_运动控制与旋转激光(combat).md)
-- [03_成员2详细实训指南_战争迷雾与情报侦测(vision).md](开发指导与头文件速查手册/03_成员2详细实训指南_战争迷雾与情报侦测(vision).md)
-- [04_成员3详细实训指南_资源分布编排与技能管理(skill).md](开发指导与头文件速查手册/04_成员3详细实训指南_资源分布编排与技能管理(skill).md)
-- [05_成员4详细实训指南_三人小队结盟与终局破盟(alliance).md](开发指导与头文件速查手册/05_成员4详细实训指南_三人小队结盟与终局破盟(alliance).md)
+查看历史文件可用 `git show v37-original:frontend/title_screen.js`。导出原始快照可用 `git archive --format=zip --output=../THE_EMPIRE_v37_original.zip v37-original`。仓库为本地独立副本，不会同步原目录。

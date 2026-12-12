@@ -12,7 +12,7 @@
      - 同步导出至 `public/models/` 与 `frontend/models/` 直接替换开场 3D 舰队
 
 用法示例：
-  python scripts/gen_3d_ship.py --image frontend/assets/ship_player.png --role flagship
+  python scripts/gen_3d_ship.py --image my_flagship.png --role flagship
   python scripts/gen_3d_ship.py --image my_escort_ref.png --role escort --yaw-deg 180
 """
 
@@ -242,7 +242,7 @@ def run_blender_optimize(raw_glb: Path, role: str, out_name: str, yaw_deg: float
 
 def main():
     parser = argparse.ArgumentParser(description="《帝国余烬》AI 图生 3D 飞船生成与 Blender 自动优化管线")
-    parser.add_argument("--image", required=True, help="飞船参考图路径（如 frontend/assets/ship_player.png）")
+    parser.add_argument("--image", required=True, help="飞船参考图路径（如 my_flagship.png）")
     parser.add_argument("--role", choices=["flagship", "escort"], default="flagship", help="舰船角色：flagship(<=2.5万面) 或 escort(<=8千面)")
     parser.add_argument("--provider", choices=["auto", "tripo", "meshy"], default="auto", help="API 提供商（默认自动检测 .env）")
     parser.add_argument("--out", default="", help="输出文件名（默认 flagship_hero.glb 或 escort_hero.glb）")

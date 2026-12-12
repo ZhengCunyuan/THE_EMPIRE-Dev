@@ -9,7 +9,7 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-ROOT = r"c:\Users\35596\Desktop\The Empire"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_FRONTEND = os.path.join(ROOT, "frontend", "models", "escort_hero.glb")
 OUT_PUBLIC = os.path.join(ROOT, "public", "models", "escort_hero.glb")
 
