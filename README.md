@@ -1,6 +1,14 @@
 # 帝国余烬 · 暗林法则 | THE EMPIRE
 
-当前开发目录为 THE_EMPIRE_Main，V39 试验版位于 `feat/v39-clarity`，V38 位于 `feat/v38-deep-space`，`main` 保留 V37。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
+当前开发目录为 THE_EMPIRE_Main，V40 训练与观战位于 `feat/v40-training`，V39 试验版位于 `feat/v39-clarity`，V38 位于 `feat/v38-deep-space`，`main` 保留 V37。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
+
+## V40 训练与观战
+
+从主界面选择「新手教程」，按左上任务练习。下拉菜单可直接选课，可跳过、重练或按 Esc 返回。共 27 课，包括 6 课基础操作、12 种主动技能、8 种被动强化或补给和 1 场结业演习。每次切课重置训练区。退出时重新初始化正式对局。
+
+正式对局阵亡后自动解除迷雾，按住鼠标左键拖动视野，滚轮缩放，点击星图定位。终局左上角显示胜者，仍可观察战场。重新开局恢复跟随与迷雾。
+
+网页快照单独保存在同级目录 `THE_EMPIRE_Web_V40`。本仓库不读取、写入或发布网页目录。修改本地版不会更新网站。
 
 ## V39 画面与光束
 
@@ -13,6 +21,7 @@
 | 启动、操作和版本说明 | [V38.md](V38.md)、`run_v37.bat`、`build.bat` |
 | C 语言四人分工 | `src/combat.c` 运动战斗、`vision.c` 视野、`skill.c` 资源技能、`alliance.c` 结盟。公共常量见 `include/game_types.h` |
 | 技能及 AI | `src/skills/`、`src/core.c`、`src/bot.c` |
+| 训练和观战 | `frontend/training.js`、`training.css`、`src/bridge_api.c` 的 empire_train、`game_client.js`、`renderer.js` 和 `cockpit.js` |
 | 传输与输入 | `src/bridge_api.c` → `server/game_server.py` → `frontend/game_client.js` |
 | 菜单、镜头和穿门 | `frontend/index.html`、`title_fleet_3d.js`、`title_screen.css`、`renderer.js`、`transit.js` |
 | 舰船与场景 | `frontend/shipyard.js`、`squadrons.js`、`lighting.js`、`firmament.js`、`orbital_bodies.js` |

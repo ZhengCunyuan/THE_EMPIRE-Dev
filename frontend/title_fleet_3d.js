@@ -168,14 +168,14 @@ export function setupTitle(world) {
     animTargets.forEach((el) => { el.style.animation = ''; });
   }
 
-  function triggerLaunch() {
+  function triggerLaunch(training = false) {
     if (!active || !ready || isLaunching || btnStart.disabled) return;
     isLaunching = true;
     if (window.GameSFX && soundEnabled) {
       window.GameSFX.play('engine');
     }
     if (typeof onPreLaunchCallback === 'function') {
-      onPreLaunchCallback();
+      onPreLaunchCallback(training);
     }
     screenEl.classList.add('launching');
   }
@@ -210,7 +210,9 @@ export function setupTitle(world) {
     }
   });
 
-  if (btnStart) btnStart.addEventListener('click', triggerLaunch);
+  const train = document.getElementById('btnTrain');
+  btnStart.addEventListener('click', () => triggerLaunch());
+  train.addEventListener('click', () => triggerLaunch(true));
   if (btnReplay) btnReplay.addEventListener('click', replayIntroAnimation);
   if (btnLore && loreBackdrop) btnLore.addEventListener('click', () => loreBackdrop.classList.remove('hidden'));
   if (btnCloseLore && loreBackdrop) {
@@ -251,7 +253,7 @@ export function setupTitle(world) {
     onPreLaunch: (fn) => { onPreLaunchCallback = fn; },
     onStart: (fn) => { onStartCallback = fn; },
     setServerStatus: (connected, modeText) => {
-      btnStart.disabled = !connected || modeText === "SYNCING...";
+      train.disabled = btnStart.disabled = !connected || modeText === "SYNCING...";
       if (statusDot) statusDot.classList.toggle('offline', !connected);
       if (statusText) {
         statusText.textContent = connected

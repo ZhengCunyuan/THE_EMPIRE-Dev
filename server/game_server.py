@@ -43,6 +43,8 @@ class EmpireBridge:
 
         self.lib.empire_reset.argtypes = [ctypes.c_void_p, ctypes.c_uint]
         self.lib.empire_reset.restype = None
+        self.lib.empire_train.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        self.lib.empire_train.restype = None
 
         self.lib.empire_step.argtypes = [
             ctypes.c_void_p,
@@ -191,7 +193,12 @@ class EmpireBridge:
                     self.input_state["godView"] = int(payload["godView"])
                 if "paused" in payload:
                     self.input_state["paused"] = bool(payload["paused"])
-            elif msg_type == "reset":
+            elif msg_type in ("reset", "train"):
+                self.input_state.update(moveX=0, moveY=0, firing=0, castSlot=-1,
+                                        allyTargetId=-1, skillTargetId=-1, godView=0)
+                if msg_type == "train":
+                    self.lib.empire_train(self.state, int(payload["lesson"]))
+                    return
                 seed = int(payload.get("seed", int(time.time() * 1000) & 0xFFFFFFFF))
                 self.lib.empire_reset(self.state, seed)
             elif msg_type == "grantSkill":

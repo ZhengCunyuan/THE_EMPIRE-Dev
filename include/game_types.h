@@ -322,6 +322,7 @@ typedef struct {
     int         eventCount;
 
     /* 资源动态刷新计时器 */
+    int         lesson; /* 0 = 正式战役，1..20 = 技能，21..27 = 航行与规则 */
     float       resourceRespawnTimer;
 } GameState;
 

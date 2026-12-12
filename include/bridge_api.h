@@ -15,6 +15,7 @@
 
 EMPIRE_API GameState *empire_create(unsigned int seed);
 EMPIRE_API void       empire_destroy(GameState *s);
+EMPIRE_API void       empire_train(GameState *s, int lesson);
 EMPIRE_API void       empire_reset(GameState *s, unsigned int seed);
 
 /* 接收前端键鼠指令推进一帧（含外部 AI 舰长自动决策） */

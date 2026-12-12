@@ -1,5 +1,6 @@
-import {tailOverlap} from './battle_effects.js?v=39';
-import {SpaceRenderer} from './renderer.js?v=39';
+import {Training} from './training.js?v=40';
+import {tailOverlap} from './battle_effects.js?v=40';
+import {SpaceRenderer} from './renderer.js?v=40';
 /**
  * 《帝国余烬：暗林法则》WebSocket 客户端与键鼠交互控制器
  */
@@ -10,8 +11,9 @@ import {SpaceRenderer} from './renderer.js?v=39';
   let playTime, lastPaint;
   function remember(st) {
     const prev = samples.at(-1);
-    if (prev && st.frame === prev.frame && st.frame !== 0) return;
-    if (!prev || st.frame < prev.frame || !st.frame || st.time - prev.time > .25) {
+    if (prev && prev.lesson !== st.lesson) samples.length = 0;
+    if (samples.length && st.frame === prev.frame && st.frame !== 0) return;
+    if (!samples.length || st.frame < prev.frame || !st.frame || st.time - prev.time > .25) {
       samples.length = 0;
       playTime = st.time - delay;
       lastPaint = performance.now();
@@ -63,13 +65,63 @@ import {SpaceRenderer} from './renderer.js?v=39';
   let killToastTimer = 0;
   let gamePaused = document.body.classList.contains("in-title") || !!(window.TitleScreen && window.TitleScreen.isActive());
 
+  let watching = false, grab = null;
+  const training = new Training((lesson) => {
+    clearControls();
+    renderer.zoom = renderer.currentZoom = 1;
+    clearRound();
+    sendJson({type:"train", lesson});
+  }, () => document.getElementById("btnReturnTitle").click());
+
+  function clearControls() {
+    firing = 0;
+    pendingCastSlot = pendingAllyId = -1;
+    Object.keys(keys).forEach(k => keys[k] = false);
+    grab = null;
+    canvas.classList.remove("panning");
+  }
+
+  function observe(enabled) {
+    if (enabled === watching) return;
+    watching = enabled;
+    clearControls();
+    document.body.classList.toggle("watching", enabled);
+    document.getElementById("spectator").hidden = !enabled;
+    if (godView !== Number(enabled)) toggleGodView();
+    if (!enabled) {
+      renderer.observer = null;
+      renderer.zoom = renderer.currentZoom = 1;
+    }
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    if (!watching || e.button !== 0 || !renderer.observer) return;
+    grab = renderer.screenToWorld(e.clientX,e.clientY);
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add("panning");
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!grab || !watching) return;
+    const point = renderer.screenToWorld(e.clientX,e.clientY);
+    renderer.panTo(renderer.center.x+grab.x-point.x, renderer.center.z+grab.y-point.y);
+  });
+  canvas.addEventListener("lostpointercapture", () => {
+    grab = null;
+    canvas.classList.remove("panning");
+  });
+  minimap.addEventListener("pointerdown", e => {
+    const p = window.Cockpit.chartPoint(e.clientX,e.clientY);
+    if (watching && p) renderer.panTo(p.x,p.y);
+  });
+
   function bindTitleScreen() {
     if (!window.TitleScreen) return;
     if (window.TitleScreen.onPreLaunch) {
-      window.TitleScreen.onPreLaunch(() => {
+      window.TitleScreen.onPreLaunch((tutorial) => {
         firing = 0;
         // A page reload can reconnect to a previously suspended match.
-        if (latestState?.frame > 0) resetGame();
+        if (tutorial) training.open();
+        else if (latestState?.frame > 0 || latestState?.lesson) resetGame();
         renderer.startCameraArrival();
       });
     }
@@ -81,6 +133,7 @@ import {SpaceRenderer} from './renderer.js?v=39';
     if (btnReturnTitle) {
       btnReturnTitle.onclick = () => {
         gamePaused = true;
+        training.close();
         sendJson({ type: "input", paused: true, firing: 0, moveX: 0, moveY: 0 });
         if (godView) toggleGodView();
         firing = 0;
@@ -148,12 +201,21 @@ import {SpaceRenderer} from './renderer.js?v=39';
     btn.textContent = godView ? "上帝全图 (F1)" : "迷雾视野 (F1)";
   }
 
-  function resetGame() {
+  function clearRound() {
+    observe(false);
+    if (godView) toggleGodView();
+    clearControls();
+    samples.length = 0;
+    nextHUD = 0;
     document.getElementById("endOverlay").classList.add("hidden");
     document.getElementById("protocolBanner").classList.add("hidden");
     lastPhase = 0;
     heardEvents = [];
     prevPlayerShield = 0;
+  }
+
+  function resetGame() {
+    clearRound();
     sendJson({ type: "reset", seed: Date.now() & 0x7fffffff });
   }
 
@@ -166,6 +228,10 @@ import {SpaceRenderer} from './renderer.js?v=39';
   // 键盘事件
   window.addEventListener("keydown", (e) => {
     if (gamePaused) return;
+    if (training.active && e.key === "Escape") { training.exit(); return; }
+    if (e.target.tagName === "SELECT") return;
+    if ((watching || training.active) && e.key === "F1") { e.preventDefault(); return; }
+    if (watching) return;
     const k = e.key.toLowerCase();
     keys[k] = true;
 
@@ -204,7 +270,7 @@ import {SpaceRenderer} from './renderer.js?v=39';
     mouseScreen.y = e.clientY;
   });
   canvas.addEventListener("mousedown", (e) => {
-    if (gamePaused) return;
+    if (gamePaused || watching) return;
     if (e.button === 0) firing = 1;
   });
   window.addEventListener("mouseup", (e) => {
@@ -224,6 +290,12 @@ import {SpaceRenderer} from './renderer.js?v=39';
       try {
         latestState = JSON.parse(ev.data);
         remember(latestState);
+        if (!gamePaused) {
+          const pilot = latestState.fleets.find(f => f.id === 0);
+          observe(!latestState.lesson && pilot?.alive === 0);
+          if (training.active) training.update(latestState, pilot, renderer.zoom);
+        }
+        training.catalog(latestState.skills || []);
         for (const skill of latestState.skills || []) {
           const button = debugGrid.children[skill.id - 1];
           if (button.title === skill.desc) continue;
@@ -251,10 +323,12 @@ import {SpaceRenderer} from './renderer.js?v=39';
 
   function updateHUD(st) {
     const phaseEl = document.getElementById("phaseLabel");
-    phaseEl.textContent = st.phaseName;
+    phaseEl.textContent = watching && st.phase === 2
+      ? (st.fleets.find(f => f.id === st.winner)?.name || "无舰队") + " · 终局胜者"
+      : st.phaseName;
     phaseEl.classList.toggle("showdown", st.phase === 1);
 
-    if (st.phase === 1 && lastPhase === 0) {
+    if (!st.lesson && st.phase === 1 && lastPhase === 0) {
       const banner = document.getElementById("protocolBanner");
       banner.textContent = "⚠️ 《零号皇权协定》触发：临时同盟已自动熔断，决死内战开启！";
       banner.classList.remove("hidden");
@@ -298,16 +372,15 @@ import {SpaceRenderer} from './renderer.js?v=39';
     const now = performance.now();
     if (now >= nextHUD || start < evs.length) {
       nextHUD = now + 48;
-      window.Cockpit.update(st);
+      window.Cockpit.update(st, watching ? renderer.observer : null);
     }
   }
 
   window.addEventListener('empire-cast', e => {
-    if (!gamePaused) pendingCastSlot = e.detail;
+    if (!gamePaused && !watching) pendingCastSlot = e.detail;
   });
   window.addEventListener('blur', () => {
-    firing = 0;
-    Object.keys(keys).forEach(k => { keys[k] = false; });
+    clearControls();
   });
 
   // 主渲染与输入采样循环

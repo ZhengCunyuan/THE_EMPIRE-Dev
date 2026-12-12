@@ -6,8 +6,9 @@
   <title>THE EMPIRE // 帝国余烬：暗林法则</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23010104'/%3E%3Cpath d='M14 6H9L4 11V21L9 26H14M18 6H23L28 11V21L23 26H18M13 10L9 14V18L13 22M19 10L23 14V18L19 22' stroke='%23c0c3e7' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=14" />
-  <link rel="stylesheet" href="title_screen.css?v=39" />
-  <link rel="stylesheet" href="cockpit.css?v=39" />
+  <link rel="stylesheet" href="title_screen.css?v=40" />
+  <link rel="stylesheet" href="cockpit.css?v=40" />
+  <link rel="stylesheet" href="training.css?v=40" />
   <script type="importmap">
     {
       "imports": {
@@ -64,6 +65,8 @@
         </button>
 
         <div class="fui-sub-actions">
+          <button id="btnTrain" class="fui-link-btn" type="button" disabled>新手教程</button>
+          <span class="fui-sep"></span>
           <button id="btnOpenLore" class="fui-link-btn" type="button">帝国档案</button>
           <span class="fui-sep"></span>
           <button id="btnReplayIntro" class="fui-link-btn" type="button">重播片头</button>
@@ -99,6 +102,16 @@
 
   <!-- 顶部态势感知栏 -->
   <div id="cockpit" class="cockpit">
+    <section id="training" hidden aria-label="新手训练场">
+      <div class="training-top"><span id="stage"></span><span id="stepCount"></span></div>
+      <progress id="trainProgress" max="27"></progress>
+      <select aria-label="选择训练课程" id="lessonPicker"></select>
+      <p id="trainExplain"></p>
+      <p id="trainTask" role="status"></p>
+      <div class="train-nav"><button id="previousLesson">上一课</button><button id="retryLesson">重练</button><button id="nextLesson">跳过</button></div>
+      <button id="leaveTraining">退出训练 · 主界面</button>
+    </section>
+    <div id="spectator" hidden role="status"><b>旗舰已阵亡 · 全图观战</b>拖动平移　滚轮缩放　点击星图定位</div>
     <header class="hud-top cockpit-command">
       <div class="command-eyebrow"><i></i><span>舰桥</span><span id="modeBadge">等待内核</span></div>
       <h2 id="phaseLabel">战术链路同步中</h2>
@@ -176,7 +189,7 @@
   </div>
 
   <script src="sfx.js?v=35"></script>
-  <script src="cockpit.js?v=39"></script>
-  <script type="module" src="game_client.js?v=39"></script>
+  <script src="cockpit.js?v=40"></script>
+  <script type="module" src="game_client.js?v=40"></script>
 </body>
 </html>

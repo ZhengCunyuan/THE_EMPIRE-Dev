@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { makeWorld } from './orbital_bodies.js?v=39';
+import { makeWorld } from './orbital_bodies.js?v=40';
 
 const TAU = Math.PI * 2;
 function sequence(seed) {

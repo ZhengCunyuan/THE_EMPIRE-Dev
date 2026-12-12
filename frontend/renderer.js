@@ -5,15 +5,15 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { setupTitle } from './title_fleet_3d.js?v=39';
-import { mountReflection } from './lighting.js?v=39';
-import { Shipyard } from './shipyard.js?v=39';
-import { Squadrons } from './squadrons.js?v=39';
-import { OrbitalBodies } from './orbital_bodies.js?v=39';
-import { BattleEffects } from './battle_effects.js?v=39';
-import { TransitGate } from './transit.js?v=39';
-import { Firmament } from './firmament.js?v=39';
-import { Tactical } from './tactical.js?v=39';
+import { setupTitle } from './title_fleet_3d.js?v=40';
+import { mountReflection } from './lighting.js?v=40';
+import { Shipyard } from './shipyard.js?v=40';
+import { Squadrons } from './squadrons.js?v=40';
+import { OrbitalBodies } from './orbital_bodies.js?v=40';
+import { BattleEffects } from './battle_effects.js?v=40';
+import { TransitGate } from './transit.js?v=40';
+import { Firmament } from './firmament.js?v=40';
+import { Tactical } from './tactical.js?v=40';
 
 const smooth=(a,b,v)=>T.MathUtils.smoothstep(v,a,b);
 const mix=T.MathUtils.lerp;
@@ -112,6 +112,7 @@ export class SpaceRenderer {
   }
   resetTitle(){
     this.mode='title';
+    this.observer=null;
 
     this.intro=performance.now();
     this.veil.style.opacity='1';
@@ -183,7 +184,21 @@ export class SpaceRenderer {
     this.fill.intensity=1.05+.55*lift;
     return speed;
   }
-  fly(p,dt){
+  // Grab a point on the play plane so zoom and perspective do not change drag speed.
+  panTo(x,y){
+    if (!this.observer) return;
+    this.observer.x=T.MathUtils.clamp(x,0,this.mapW);
+    this.observer.y=T.MathUtils.clamp(y,0,this.mapH);
+  }
+  fly(p,dt,state){
+    if(!p.alive){
+      this.mapW=state.mapW;
+      this.mapH=state.mapH;
+      if(!this.observer){
+        this.observer={x:p.x,y:p.y};
+        this.zoom=.55;
+      }
+    } else this.observer=null;
     // Local emissive shaders replace the multi-resolution blur chain in flight.
     this.bloom.enabled=false;
     this.gate.structure.visible=false;
@@ -196,8 +211,9 @@ export class SpaceRenderer {
     this.fill.intensity=1.60;
     // Ship, reticle and camera share a single interpolated reference point.
     // Impact feedback stays on the hull, never on the player's view.
-    this.center.set(p.x,0,p.y);
-    this.camera.position.set(p.x, Math.sin(angle)*dist, p.y+Math.cos(angle)*dist);
+    const focus=this.observer || p;
+    this.center.set(focus.x,0,focus.y);
+    this.camera.position.set(focus.x, Math.sin(angle)*dist, focus.y+Math.cos(angle)*dist);
     this.camera.rotation.set(-angle,0,0,'YXZ');
   }
   render(state,pointer,godView){
@@ -206,7 +222,8 @@ export class SpaceRenderer {
     this.last=now;
     const t=(now-this.intro)*.001;
     const p=state?.fleets?.find(f=>f.id===0);
-    const reset=!!state && state.frame<this.lastFrame;
+    const reset=!!state && (state.frame<this.lastFrame || this.lastLesson!==state.lesson);
+    this.lastLesson=state?.lesson;
     if(!this.anchored||reset){
       if(reset){this.fleet.reset();this.effects.reset();}
       this.anchor(p);
@@ -224,7 +241,7 @@ export class SpaceRenderer {
     if(t<1.9||this.veil.style.opacity!=='0')this.veil.style.opacity=String(1-smooth(0,1.8,t));
     let speed=0;
     if(!live) speed=this.approach(p,t,dt,elapsed);
-    else if(p)this.fly(p,dt);
+    else if(p)this.fly(p,dt,state);
     const reveal=live?1:smooth(2.83,3.85,elapsed);
     this.sky.update(this.camera,t,speed,this.pixels);
     this.bodies.update(state,t,dt,reveal);
@@ -235,7 +252,7 @@ export class SpaceRenderer {
     this.composer.render();
     const aim=this.screenToWorld(pointer.x,pointer.y);
     if (elapsed>3.97) {
-      this.tactical.draw(state,this.camera,aim,godView,smooth(3.97,4.78,elapsed));
+      this.tactical.draw(state,this.camera,this.observer ? null : aim,godView,smooth(3.97,4.78,elapsed));
     }
     return aim;
   }

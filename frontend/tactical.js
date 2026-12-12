@@ -25,7 +25,7 @@ export class Tactical {
     this.height = 0;
     this.scale = 1;
     this.hud = Array.from(canvas.ownerDocument.querySelectorAll(
-      '.cockpit-command, .cockpit-map, .cockpit-deck, #skillBrief, .cockpit-report'
+      '.cockpit-command, #training, .cockpit-map, .cockpit-deck, #skillBrief, .cockpit-report'
     ));
   }
 

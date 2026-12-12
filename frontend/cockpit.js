@@ -82,6 +82,7 @@
   const roles = {1:"范围伤害", 2:"减伤免控", 3:"定向瞬移", 4:"召唤护卫", 7:"减速降攻",
     8:"群体减伤", 9:"定点侦察", 11:"诱敌侦察", 12:"信号探测", 13:"伏击采集",
     14:"自动索敌", 18:"控制敌舰"};
+  let lastLesson;
   let hoverId = 0, expires = 0, lastFrame = -1;
 
   function drawBrief() {
@@ -105,7 +106,8 @@
   }
 
   function receiveSkills(st) {
-    if (st.frame < lastFrame) {
+    if (st.frame < lastFrame || st.lesson !== lastLesson) {
+      lastLesson = st.lesson;
       known.clear();
       queue.length = 0;
       expires = hoverId = 0;
@@ -263,13 +265,15 @@
     context.arc(x, y, radius, 0, Math.PI * 2);
   };
 
-  function drawMap(st, fleet) {
+  let chart;
+  function drawMap(st, fleet, observer) {
     if (!(st.mapW > 0 && st.mapH > 0)) return;
     const scale = Math.min((width - margin * 2) / st.mapW, (height - margin * 2) / st.mapH);
     const mapW = st.mapW * scale;
     const mapH = st.mapH * scale;
     const left = (width - mapW) / 2;
     const top = (height - mapH) / 2;
+    chart = {left,top,scale,width,height};
     const at = ({ x, y }) => [left + x * scale, top + y * scale];
     const systems = st.systems || [];
     const planets = st.planets || [];
@@ -365,6 +369,12 @@
       drawFleet(contact);
     }
     if (fleet?.alive) drawFleet(fleet);
+    if (observer) {
+      const [x,y] = at(observer);
+      ctx.strokeStyle = "#a9ffff";
+      ctx.strokeRect(x-6,y-4,12,8);
+      fleet = observer;
+    }
     put(mapContacts, `接触 ${String(contacts).padStart(2, "0")}`);
     put(mapCoordinates, fleet ? `X ${round(fleet.x)}   Y ${round(fleet.y)}` : "X —   Y —");
     let sector;
@@ -382,15 +392,15 @@
 
   let previousPosition;
   let speed = 0;
-  function update(st) {
+  function update(st, observer) {
     receiveSkills(st);
     const fleet = (st.fleets || []).find(({ id }) => id === 0);
     const seconds = Math.max(0, Math.floor(st.time || 0));
     put(clock, `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`);
     const aliveCount = (st.fleets || []).filter(({ alive }) => alive).length;
-    put(aliveLabel, `可见存活 ${aliveCount}/6`);
+    put(aliveLabel, (observer ? "存活 " : "可见存活 ") + aliveCount + (st.lesson ? "/3" : "/6"));
     put(modeBadge, st.demoMode ? "沙盒预览" : "标准内核");
-    drawMap(st, fleet);
+    drawMap(st, fleet, observer);
     updateLog(st.events || []);
 
     const active = !!fleet?.alive;
@@ -439,7 +449,7 @@
     slots.forEach((view, index) => updateSlot(view, fleet?.slots?.[index], index, active));
 
     drawBrief();
-    if (st.phase === 2) {
+    if (st.phase === 2 && !st.lesson && fleet?.alive) {
       put(endTitle, st.winner === 0 ? "舰队获胜" : "星渊终局");
       put(endSubtitle, st.winner < 0 ? "所有舰队覆灭" : st.winner === 0 ? "你的舰队控制了暗林星渊" : `舰队 #${st.winner} 获胜`);
       endOverlay.classList.remove("hidden");
@@ -448,5 +458,11 @@
     }
   }
 
-  window.Cockpit = { update };
+  function chartPoint(x,y) {
+    if (!chart) return null;
+    const rect = $("minimapCanvas").getBoundingClientRect();
+    return {x:((x-rect.left)*chart.width/rect.width-chart.left)/chart.scale,
+            y:((y-rect.top)*chart.height/rect.height-chart.top)/chart.scale};
+  }
+  window.Cockpit = { update, chartPoint };
 })();

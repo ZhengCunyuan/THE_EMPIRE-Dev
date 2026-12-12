@@ -1,0 +1,46 @@
+#training[hidden], #spectator[hidden], body.in-title #training, body.in-title #spectator,
+body.training .cockpit-command, body.training .cockpit-report, body.training .cockpit-debug,
+body.watching .cockpit-deck, body.watching .cockpit-debug, body.watching #btnGodView {display:none!important}
+.fui-sub-actions {flex-wrap:wrap; justify-content:center}
+#btnTrain {color:#e6c68c; font-weight:600}
+#btnTrain:disabled {opacity:.42}
+#training, #spectator {
+  position:absolute; z-index:18; color:#dce9ed; box-sizing:border-box;
+  font:14px/1.65 "Microsoft YaHei",sans-serif;
+  background:linear-gradient(110deg,rgba(9,24,32,.97),rgba(6,15,23,.9));
+  border:1px solid #82acb843; border-top:2px solid #cfb47d;
+  box-shadow:0 12px 46px #0005;
+}
+#training {pointer-events:auto; left:1.6vw; top:3vh; width:clamp(264px,24vw,338px); padding:16px 18px 10px; max-height:72vh; overflow:auto}
+.training-top, .train-nav {display:flex;align-items:center;justify-content:space-between;gap:7px}
+.training-top {font-size:12px;letter-spacing:2px;color:#dfc697}
+#stepCount {font:12px monospace;letter-spacing:1px}
+#trainProgress {width:100%;height:2px;display:block;appearance:none;border:0;margin:10px 0;background:#30444e;accent-color:#e0bc77}
+#trainProgress::-webkit-progress-bar {background:#30444e}
+#trainProgress::-webkit-progress-value {background:#e0bc77}
+#training select {cursor:pointer;display:block;width:100%;background:#0d1d25;color:#fff5dc;font:600 18px/1.5 "Microsoft YaHei",sans-serif;border:none;padding:6px 2px}
+#training option {font-size:14px}
+#trainExplain {margin:10px 0 12px}
+#trainTask {border-left:2px solid currentColor;background:#75d6e30d;color:#a1e1ef;padding:7px 10px;margin:0 0 14px}
+#training.passed #trainTask {color:#a0e9c3}
+#training button {font:inherit;letter-spacing:.5px;cursor:pointer;color:#cedde2;border:1px solid #95bac04a;background:#152630;padding:5px 0;flex:1}
+#training button:hover {border-color:#dfc697;color:white}
+#training button:disabled {opacity:.38;cursor:default}
+#training #nextLesson {color:#f1d59f;border-color:#cbaa6c85}
+#training.passed #nextLesson {background:#dfc697;color:#10202a;font-weight:bold}
+#training #leaveTraining {display:block;width:100%;margin-top:6px;font-size:12px;background:none;border:none;color:#9cb4c0}
+#spectator {pointer-events:none;left:50%;bottom:4vh;transform:translateX(-50%);text-align:center;padding:10px 24px;white-space:nowrap}
+#spectator b {display:block;color:#f1d298;letter-spacing:3px}
+body.watching #gameCanvas {cursor:grab;touch-action:none}
+body.watching #gameCanvas.panning {cursor:grabbing}
+body.watching #minimapCanvas {pointer-events:auto;cursor:crosshair}
+@media(max-height:760px),(max-width:1100px) {
+  #training {font-size:13px;padding:10px 12px 4px;line-height:1.5;top:10px;max-height:67vh}
+  #training select {font-size:16px;padding:3px 0}
+  #trainProgress, #trainExplain, #trainTask {margin:6px 0}
+}
+@media(max-width:760px) {
+  #training {width:46vw;max-height:60vh;font-size:12px}
+  body.training .cockpit-map {transform:scale(.7);transform-origin:top right}
+  #spectator {font-size:12px;padding:6px}
+}

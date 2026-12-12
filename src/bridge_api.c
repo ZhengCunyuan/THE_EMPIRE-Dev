@@ -253,6 +253,52 @@ void empire_reset(GameState *s, unsigned int seed)
 #endif
 }
 
+/* Every lesson starts from the same local coordinates. Keep normal combat,
+ * fog, pickups, skill costs and alliance resolution, but park the AI ships. */
+void empire_train(GameState *s, int lesson)
+{
+    if (!s || lesson < 1 || lesson > 27) return;
+    state_init(s, 40);
+    s->lesson = lesson;
+    s->fleetCount = 3;
+    s->starSystemCount = 1;
+    s->systems[0].center = (Vec2){2400,1800};
+    snprintf(s->systems[0].name, sizeof(s->systems[0].name), "舰队训练区");
+    s->planetCount = 1;
+    s->planets[0].pos = (Vec2){2200,1720};
+    s->planets[0].radius = 79;
+    snprintf(s->planets[0].name, sizeof(s->planets[0].name), "训练星");
+    memset(s->resources, 0, sizeof s->resources);
+    s->resourceRespawnTimer = 1e8f;
+    Fleet *pilot = &s->fleets[0], *target = &s->fleets[1], *reserve = &s->fleets[2];
+    pilot->pos = (Vec2){2400,1800};
+    pilot->laserAngle = pilot->heading = 0;
+    target->pos = (Vec2){2570,1800};
+    reserve->pos = (Vec2){2790,1800};
+    snprintf(target->name, sizeof(target->name), "靶舰");
+    snprintf(reserve->name, sizeof(reserve->name), "预备舰");
+    if (lesson == 23) target->pos.x = 2760;
+    if (lesson == 26) skill_grant(s, 1, SKILL_PERSONAL_SHIELD);
+    if (lesson == 27) {
+        reserve->pos = (Vec2){2280,1885};
+        target->hp = reserve->hp = 36;
+        skill_grant(s, 1, SKILL_RING_BURST);
+        alliance_join(s, 0, 2);
+    }
+    if (lesson <= 20) {
+        SkillType t = (SkillType)lesson;
+        if (skill_get_meta(t)->isPassive) {
+            if (t == SKILL_HEAL) pilot->hp = 220;
+            s->resources[0] = (Resource){.id=0, .alive=1, .planetId=0,
+                                         .pos={2500,1800}, .grant=t};
+        } else {
+            skill_grant(s, 0, t);
+        }
+    }
+    vision_update(s);
+    s->eventCount = 0;
+}
+
 void empire_step(
     GameState *s,
     float moveX, float moveY,
@@ -267,7 +313,15 @@ void empire_step(
     if (!s) return;
 
     Command cmds[MAX_FLEETS];
-    bot_generate_commands(s, cmds, MAX_FLEETS, dt);
+    if (!s->lesson) {
+        bot_generate_commands(s, cmds, MAX_FLEETS, dt);
+    } else {
+        for (int i = 0; i < s->fleetCount; i++) {
+            cmds[i] = (Command){.fleetId=i, .aimWorldPos=s->fleets[i].pos,
+                .castSlot=-1, .requestAllyFleetId=-1, .skillTargetFleetId=-1};
+        }
+        if (s->lesson != 26) allyTargetId = -1;
+    }
 
     /* 0 号玩家舰队由前端键鼠控制覆盖 */
     cmds[0].fleetId = 0;
@@ -320,10 +374,12 @@ int empire_export_json(const GameState *s, int viewerFleetId, int godView, char 
     if (!s || !outBuf || maxLen <= 64) return 0;
     if (viewerFleetId < 0 || viewerFleetId >= s->fleetCount) viewerFleetId = 0;
 
+    if (!s->fleets[viewerFleetId].alive) godView = 1;
     int pos = 0;
     APPEND_JSON("{\"frame\":%u,\"time\":%.4f,\"phase\":%d,\"phaseName\":\"%s\",\"winner\":%d,\"demoMode\":%d,",
                 s->frame, s->elapsedTime, (int)s->phase, phase_name(s->phase), s->winnerFleetId, empire_is_demo_mode());
 
+    APPEND_JSON("\"lesson\":%d,", s->lesson);
     APPEND_JSON("\"mapW\":%.1f,\"mapH\":%.1f,", MAP_W, MAP_H);
 
     /* 只传本舰的获得记录。初始快照也包含联调菜单需要的全表。 */
