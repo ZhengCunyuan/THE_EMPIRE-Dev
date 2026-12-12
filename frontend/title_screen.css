@@ -1,6 +1,6 @@
 /* ============================================================================
  * 《帝国余烬：暗林法则》THE EMPIRE
- * 精修去弹窗感极简 FUI + 暗色径向护航衬底 + 3D 旋转标题 + 2.0s 一镜到底上拉转场
+ * v37 · 星门主界面、分笔画标题与连续穿门转场
  * ============================================================================ */
 
 @font-face {
@@ -24,7 +24,8 @@ body.in-title .hud-top,
 body.in-title .hud-minimap,
 body.in-title .hud-debug,
 body.in-title .hud-bottom-left,
-body.in-title .hud-bottom-center {
+body.in-title .hud-bottom-center,
+body.in-title .end-overlay {
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
@@ -57,47 +58,45 @@ body:not(.in-title) .hud-bottom-center {
   display: none;
 }
 
-.title-webgl-canvas {
-  position: absolute;
+/* 模型与贴图到齐后，从同一个时刻启动排字和星门布光。 */
+.title-screen.loading {
+  background-color: #000;
+}
+
+.title-screen.loading .title-center-stage,
+.title-screen.loading .title-readability-vignette {
+  visibility: hidden;
+}
+
+#tacticalOverlay {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
-  z-index: 1;
+  pointer-events: none;
 }
-
-/* 开场纯黑渐亮帷幔 */
 .title-dark-veil {
   position: absolute;
   inset: 0;
   z-index: 2;
+  background: black;
   pointer-events: none;
-  background: #010207;
-  animation: veilLift 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 0;
 }
-
-@keyframes veilLift {
-  0%   { opacity: 0.94; }
-  45%  { opacity: 0.42; }
-  100% { opacity: 0; }
-}
-
-/* 柔和暗色径向衬底（位于标题与副标题正后方，压住星门中心高光，确保文字清晰锐利不发白） */
 .title-readability-vignette {
   position: absolute;
   left: 50%;
   top: 41%;
-  width: min(980px, 92vw);
-  height: min(440px, 56vh);
+  width: min(920px, 88vw);
+  height: min(390px, 50vh);
   transform: translate(-50%, -50%);
   z-index: 3;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 64% 58% at 50% 48%,
-    rgba(2, 5, 13, 0.72) 0%,
-    rgba(2, 5, 13, 0.42) 44%,
-    rgba(2, 5, 13, 0.12) 72%,
-    rgba(2, 5, 13, 0) 100%
+    ellipse 62% 54% at 50% 48%,
+    rgba(2, 4, 12, 0.44) 0%,
+    rgba(2, 4, 12, 0.22) 48%,
+    rgba(2, 4, 12, 0) 100%
   );
   transition: opacity 0.4s ease;
 }
@@ -177,12 +176,22 @@ body:not(.in-title) .hud-bottom-center {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
 }
 
+/* 在字面与上方横梁交叠的区域压低反光，远处轮廓保留。 */
+.title-orbit-rig::before {
+  content: "";
+  position: absolute;
+  inset: -48% -15%;
+  transform: translateZ(-12px);
+  background: radial-gradient(ellipse, rgba(1, 1, 5, .72) 0%, rgba(1, 1, 5, .57) 52%, transparent 75%);
+  pointer-events: none;
+}
+
 .empire-monolith-row {
   display: flex;
   align-items: baseline;
   justify-content: center;
   font-family: "Cinzel", "Times New Roman", serif;
-  font-size: clamp(38px, 6.0vw, 86px);
+  font-size: clamp(29px, min(5.25vw, 8.8vh), 86px);
   font-weight: 400;
   letter-spacing: 0.24em;
   line-height: 1.05;
@@ -265,7 +274,7 @@ body:not(.in-title) .hud-bottom-center {
 }
 
 .char-layer.face {
-  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 40%, #8ea1b8 68%, #e2e8f0 100%);
+  background: linear-gradient(180deg, #fcfdff 5%, #e3e6f2 24%, #bac3d6 48%, #939fb8 64%, #ecedf9 92%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -308,7 +317,7 @@ body:not(.in-title) .hud-bottom-center {
 /* 清晰锐利中英文副标题（配合暗色径向衬底，绝不发白） */
 .title-subtitle-cn {
   margin-top: 14px;
-  font-size: clamp(14px, 1.45vw, 19px);
+  font-size: clamp(14px, min(1.45vw, 1.95vh), 19px);
   font-weight: 500;
   letter-spacing: 0.56em;
   padding-left: 0.56em;
@@ -322,9 +331,10 @@ body:not(.in-title) .hud-bottom-center {
 .title-tagline {
   margin-top: 9px;
   font-family: "Consolas", "SFMono-Regular", monospace;
-  font-size: 11px;
+  font-size: clamp(8px, 0.71vw, 10px);
+  text-align: center;
   font-weight: 500;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.23em;
   color: rgba(214, 228, 244, 0.88);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98), 0 0 14px rgba(2, 6, 16, 0.95);
   text-transform: uppercase;
@@ -361,8 +371,7 @@ body:not(.in-title) .hud-bottom-center {
   padding: 13px 42px 12px;
   /* 极低透明度磨砂底色 + 1px 极细冷灰高光边框 */
   background: rgba(10, 16, 28, 0.28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-image: radial-gradient(ellipse at 50% 110%, rgba(144, 149, 213, 0.075), transparent 72%);
   border: 1px solid rgba(196, 212, 232, 0.36);
   color: #f8fafc;
   cursor: pointer;
@@ -452,6 +461,40 @@ body:not(.in-title) .hud-bottom-center {
 .fui-link-btn:hover {
   color: #f0f9ff;
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.85), 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.fui-link-btn:focus-visible {
+  outline: 1px solid rgba(207, 216, 244, 0.8);
+  outline-offset: 3px;
+  color: #f1f4ff;
+}
+
+@media (max-height: 760px) {
+  .title-subtitle-cn { margin-top: 1.3vh; letter-spacing: .43em; }
+  .title-tagline { margin-top: 1vh; }
+  .title-cta-group { margin-top: 2.5vh; gap: 1.8vh; }
+  .fui-enter-btn { min-width: 192px; padding: 8px 28px; }
+  .fui-btn-cn { font-size: 14px; }
+  .fui-sub-actions { gap: 10px; }
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .fui-viewport-frame { inset: 14px; }
+  .fui-topbar { top: 19px; left: 26px; right: 26px; font-size: 8px; letter-spacing: 1.3px; }
+  .fui-topbar > div:last-child { display: none; }
+  .fui-sub-actions { gap: 8px; }
+  .fui-link-btn { font-size: 11px; letter-spacing: .13em; padding: 7px 3px; }
+  .title-tagline { font-size: clamp(7px, 2vw, 9px); letter-spacing: .14em; }
+  .title-subtitle-cn { font-size: clamp(12px, 3.6vw, 16px); letter-spacing: .42em; }
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .title-center-stage { padding-bottom: 15vh; }
+  .empire-monolith-row { font-size: min(9vw, 6.7vh); }
+  .title-cta-group { margin-top: 5vh; gap: 8vh; }
+  .fui-enter-btn { min-width: min(42vw, 210px); padding: 10px 16px; }
+  .fui-btn-cn { font-size: 14px; }
+  .fui-btn-en { font-size: 8px; letter-spacing: .24em; }
 }
 
 .fui-sep {
@@ -572,3 +615,39 @@ body:not(.in-title) .hud-bottom-center {
   margin-bottom: 4px;
   letter-spacing: 0.08em;
 }
+
+@media (max-width: 600px), (max-height: 560px) {
+  .lore-modal { padding: 16px; max-height: 88vh; overflow-y: auto; }
+  .lore-modal-head h2 { font-size: 13px; }
+  .lore-modal-head button { flex-shrink: 0; }
+  .lore-rules-grid { grid-template-columns: 1fr; }
+}
+
+
+.title-screen.loading::after {
+  content: "正在同步星图";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%, -50%);
+  color:#bac3cc;
+  letter-spacing:.5em;
+  font: 12px "Microsoft YaHei", sans-serif;
+}
+.fui-sub-actions {
+  background:radial-gradient(ellipse closest-side,#03060dbf 32%,transparent 168%);
+  text-shadow: 0 1px 5px black;
+}
+.fui-link-btn { color:#d5dee7; }
+.fui-topbar { text-shadow:0 1px 3px #010306, 0 0 10px #000; }
+
+
+/* Retire invisible compositor layers after the individual letters have sealed. */
+.title-screen.assembled .char-shard { display:none; }
+.title-screen.assembled .char-solid-seal { animation:none; opacity:1; }
+.title-screen.assembled .char-layer.sheen { display:none; }
+@keyframes bridge-online {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+body:not(.in-title) .cockpit { animation:bridge-online .42s ease both; }

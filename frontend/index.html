@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>THE EMPIRE // 帝国余烬：暗林法则</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23010104'/%3E%3Cpath d='M14 6H9L4 11V21L9 26H14M18 6H23L28 11V21L23 26H18M13 10L9 14V18L13 22M19 10L23 14V18L19 22' stroke='%23c0c3e7' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=14" />
-  <link rel="stylesheet" href="title_screen.css?v=14" />
+  <link rel="stylesheet" href="title_screen.css?v=37" />
+  <link rel="stylesheet" href="cockpit.css?v=37" />
   <script type="importmap">
     {
       "imports": {
@@ -17,10 +19,7 @@
 </head>
 <body class="in-title">
   <!-- ==================== 初始主界面：纯净星门远景 + 真 3D 四舰编队 + 一镜到底上拉入场 ==================== -->
-  <section id="titleScreen" class="title-screen" aria-label="THE EMPIRE 初始主界面">
-    <!-- Three.js 真 3D 场景（纯净星门远景 + Blender 实机 4 艘 3D 舰队 + 2.0s Crane-Up 上拉运镜 + 迷雾扫描环） -->
-    <canvas id="titleWebglCanvas" class="title-webgl-canvas"></canvas>
-
+  <section id="titleScreen" class="title-screen loading" aria-label="THE EMPIRE 初始主界面">
     <!-- 开场纯黑渐亮帷幔 -->
     <div id="titleDarkVeil" class="title-dark-veil" aria-hidden="true"></div>
 
@@ -39,7 +38,7 @@
     <div class="fui-topbar">
       <div>
         <i id="titleServerDot" class="telemetry-dot offline"></i>
-        <span id="titleServerStatus">AWAITING CORE LINK (WS:8766)...</span>
+        <span id="titleServerStatus">AWAITING CORE LINK...</span>
       </div>
       <div>EMBER PROTOCOL · SECTOR 01</div>
     </div>
@@ -96,84 +95,85 @@
   </div>
 
   <canvas id="gameCanvas"></canvas>
+  <canvas id="tacticalOverlay" aria-hidden="true"></canvas>
 
   <!-- 顶部态势感知栏 -->
-  <header class="hud-top">
-    <div class="glass-panel top-bar">
-      <span class="brand-title">THE EMPIRE // 暗林法则</span>
-      <span class="divider"></span>
-      <span id="phaseLabel" class="phase-badge">PHASE I: 暗林猎杀</span>
-      <span class="divider"></span>
-      <span id="aliveLabel" class="stat-pill">存活舰队: 6/6</span>
-      <span class="divider"></span>
-      <span id="modeBadge" class="mode-badge">内核检测中...</span>
-      <button id="btnGodView" class="hud-btn" title="切换战争迷雾上帝视角 (F1)">迷雾视野 (F1)</button>
-      <button id="btnReset" class="hud-btn warn" title="重新随机开局">重新开局</button>
-      <button id="btnReturnTitle" class="hud-btn" title="返回初始主界面">主界面</button>
-    </div>
-  </header>
+  <div id="cockpit" class="cockpit">
+    <header class="hud-top cockpit-command">
+      <div class="command-eyebrow"><i></i><span>舰桥</span><span id="modeBadge">等待内核</span></div>
+      <h2 id="phaseLabel">战术链路同步中</h2>
+      <div class="command-data"><span id="sectorLabel">未定位星区</span><span id="aliveLabel">可见存活 —</span></div>
+      <nav aria-label="战役操作">
+        <button id="btnGodView" class="hud-btn" type="button" title="切换战争迷雾视角 (F1)">迷雾视野 (F1)</button>
+        <button id="btnReset" class="hud-btn warn" type="button">重新开局</button>
+        <button id="btnReturnTitle" class="hud-btn" type="button">主界面</button>
+      </nav>
+    </header>
 
-  <!-- 右上角战术星域雷达小地图 -->
-  <aside class="hud-minimap glass-panel">
-    <div class="panel-header">星渊雷达 // TACTICAL RADAR</div>
-    <canvas id="minimapCanvas" width="210" height="158"></canvas>
-  </aside>
+    <aside class="hud-minimap cockpit-map" aria-label="战术星图">
+      <div class="map-heading"><h2>战术星图</h2><span id="cockpitClock">00:00</span></div>
+      <canvas id="minimapCanvas" width="464" height="314" aria-label="本舰、星系与可见接触"></canvas>
+      <div class="map-readout"><span id="mapCoordinates">X — &nbsp; Y —</span><span id="mapContacts">接触 —</span></div>
+      <div class="map-legend"><span>本舰</span><span>同盟</span><span>敌舰</span><span>雷达回波</span></div>
+    </aside>
 
-  <!-- 右侧可折叠：组员联调与18项技能测试台 -->
-  <aside id="debugDrawer" class="hud-debug glass-panel collapsed">
-    <button id="btnToggleDebug" class="debug-toggle">组员联调测试台 ◀</button>
-    <div class="debug-body">
-      <div class="panel-header">快速发放 1~18 号技能（调试用）</div>
-      <div id="debugSkillGrid" class="debug-grid"></div>
-      <div class="debug-actions">
-        <button id="btnDebugAlly" class="hud-btn">模拟 0号与1号 临时结盟</button>
+    <aside id="debugDrawer" class="hud-debug cockpit-debug collapsed">
+      <button id="btnToggleDebug" class="debug-toggle" type="button" aria-controls="debugBody">联调</button>
+      <div id="debugBody" class="debug-body">
+        <h2>发放技能</h2>
+        <div id="debugSkillGrid" class="debug-grid"></div>
+        <div class="debug-actions">
+          <button id="btnDebugAlly" class="hud-btn" type="button">模拟 0 号与 1 号结盟</button>
+        </div>
       </div>
-    </div>
-  </aside>
+    </aside>
 
-  <!-- 左下角电报事件流 & 舰队实时数值 -->
-  <section class="hud-bottom-left">
-    <div class="glass-panel stats-card">
-      <div class="panel-header">旗舰参数 // FLAGSHIP TELEMETRY</div>
-      <div id="statsGrid" class="stats-grid"></div>
-      <div id="passivesRow" class="passives-row"></div>
-    </div>
-    <div class="glass-panel log-card">
-      <div class="panel-header">战术与外交日志 // COMBAT LOG</div>
-      <ul id="eventLog" class="event-log"></ul>
-    </div>
-  </section>
+    <section class="hud-bottom-left cockpit-report">
+      <details class="cockpit-telemetry">
+        <summary>舰体参数</summary>
+        <div id="statsGrid" class="stats-grid"></div>
+        <div id="passivesRow" class="passives-row"></div>
+      </details>
+      <details class="log-card" open>
+        <summary>战术通讯</summary>
+        <ul id="eventLog" class="event-log"></ul>
+      </details>
+    </section>
 
-  <!-- 底部居中：8 槽位主动技能栏与键鼠操作提示 -->
-  <footer class="hud-bottom-center">
-    <div id="skillBar" class="glass-panel skill-bar"></div>
-    <div class="controls-hint glass-panel">
-      <span><b>WASD</b> 移动舰队</span>
-      <span><b>鼠标移动</b> 旋转激光瞄准</span>
-      <span><b>左键按住</b> 发射激光</span>
-      <span><b>1~8</b> 释放槽位技能</span>
-      <span><b>G</b> 单向结盟(上限3人)</span>
-      <span><b>滚轮</b> 缩放星域</span>
-    </div>
-  </footer>
+    <footer class="hud-bottom-center cockpit-deck">
+      <div id="skillBar" class="cockpit-board">
+        <div id="skillBankPort" class="skill-wing"></div>
+        <div id="cockpitGauge" class="cockpit-gauge">
+          <svg id="gaugeDial" viewBox="0 0 184 184" aria-hidden="true"></svg>
+          <div class="gauge-core">
+            <span id="gaugeState">推进</span>
+            <strong id="gaugeSpeed">—</strong>
+            <span>单位 / 秒</span>
+          </div>
+          <div class="gauge-hull"><small>舰体</small><b id="gaugeHull">—</b></div>
+          <div class="gauge-charge"><small>充能</small><b id="gaugeEnergy">—</b></div>
+        </div>
+        <div id="skillBankStarboard" class="skill-wing"></div>
+      </div>
+      <div class="controls-hint" aria-label="操作提示">
+        <span><b>WASD</b> 航行</span><span><b>左键</b> 激光</span><span><b>1–8</b> 技能</span><span><b>G</b> 结盟</span><span><b>滚轮</b> 缩放</span>
+      </div>
+    </footer>
 
-  <!-- 全屏警示边缘脉冲 & 击杀战术播报 -->
-  <div id="screenAlertFx" class="screen-alert-fx"></div>
-  <div id="killToast" class="kill-toast hidden"></div>
-
-  <!-- 终局 / 零号协议熔断横幅 -->
-  <div id="protocolBanner" class="protocol-banner hidden"></div>
-  <div id="endOverlay" class="end-overlay hidden">
-    <div class="glass-panel end-modal">
-      <h1 id="endTitle">星渊终局</h1>
-      <p id="endSubtitle"></p>
-      <button id="btnPlayAgain" class="hud-btn primary">开启新星渊战役</button>
+    <div id="screenAlertFx" class="screen-alert-fx"></div>
+    <div id="killToast" class="kill-toast hidden" role="status"></div>
+    <div id="protocolBanner" class="protocol-banner hidden" role="status"></div>
+    <div id="endOverlay" class="end-overlay hidden">
+      <div class="end-modal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+        <h1 id="endTitle">星渊终局</h1>
+        <p id="endSubtitle"></p>
+        <button id="btnPlayAgain" class="hud-btn primary" type="button">开启新战役</button>
+      </div>
     </div>
   </div>
 
-  <script src="sfx.js?v=17"></script>
-  <script type="module" src="title_fleet_3d.js?v=17"></script>
-  <script src="renderer.js?v=17"></script>
-  <script src="game_client.js?v=17"></script>
+  <script src="sfx.js?v=35"></script>
+  <script src="cockpit.js?v=37"></script>
+  <script type="module" src="game_client.js?v=37"></script>
 </body>
 </html>

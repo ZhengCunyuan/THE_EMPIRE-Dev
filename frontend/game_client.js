@@ -1,3 +1,5 @@
+import {tailOverlap} from './battle_effects.js?v=37';
+import {SpaceRenderer} from './renderer.js?v=37';
 /**
  * 《帝国余烬：暗林法则》WebSocket 客户端与键鼠交互控制器
  */
@@ -27,7 +29,9 @@
   let pendingCastSlot = -1;
   let pendingAllyId = -1;
   let lastPhase = 0;
-  let lastEventTotal = 0;
+  let heardEvents = [];
+  let nextHUD = 0;
+  let lastMode;
   let prevPlayerShield = 0;
   let killToastTimer = 0;
   let gamePaused = document.body.classList.contains("in-title") || !!(window.TitleScreen && window.TitleScreen.isActive());
@@ -37,8 +41,9 @@
     if (window.TitleScreen.onPreLaunch) {
       window.TitleScreen.onPreLaunch(() => {
         firing = 0;
-        if (renderer.startCameraArrival) renderer.startCameraArrival();
-        resetGame();
+        // A page reload can reconnect to a previously suspended match.
+        if (latestState?.frame > 0) resetGame();
+        renderer.startCameraArrival();
       });
     }
     window.TitleScreen.onStart(() => {
@@ -49,8 +54,12 @@
     if (btnReturnTitle) {
       btnReturnTitle.onclick = () => {
         gamePaused = true;
+        sendJson({ type: "input", paused: true, firing: 0, moveX: 0, moveY: 0 });
+        if (godView) toggleGodView();
         firing = 0;
         Object.keys(keys).forEach((k) => { keys[k] = false; });
+        resetGame();
+        document.getElementById('debugDrawer').classList.add('collapsed');
         window.TitleScreen.open();
       };
     }
@@ -116,6 +125,8 @@
     document.getElementById("endOverlay").classList.add("hidden");
     document.getElementById("protocolBanner").classList.add("hidden");
     lastPhase = 0;
+    heardEvents = [];
+    prevPlayerShield = 0;
     sendJson({ type: "reset", seed: Date.now() & 0x7fffffff });
   }
 
@@ -173,21 +184,27 @@
     if (e.button === 0) firing = 0;
   });
   canvas.addEventListener("wheel", (e) => {
-    renderer.zoom = Math.max(0.4, Math.min(1.6, renderer.zoom - e.deltaY * 0.0008));
+    renderer.zoom = Math.max(0.44, Math.min(2.25, renderer.zoom - e.deltaY * 0.0008));
   }, { passive: true });
 
   function connectWS() {
-    ws = new WebSocket(`ws://${location.hostname || "127.0.0.1"}:8766`);
+    ws = new WebSocket(`ws://${location.hostname || "127.0.0.1"}:${location.port === "19765" ? 19766 : 8766}`);
     ws.onopen = () => {
+      lastMode = undefined;
       if (window.TitleScreen) window.TitleScreen.setServerStatus(true, "SYNCING...");
     };
     ws.onmessage = (ev) => {
       try {
         latestState = JSON.parse(ev.data);
-        if (window.TitleScreen) {
+        if (window.TitleScreen && lastMode !== !!latestState.demoMode) {
+          lastMode = !!latestState.demoMode;
           window.TitleScreen.setServerStatus(true, latestState.demoMode ? "SANDBOX PREVIEW" : "STANDARD 4-MODULE CORE");
         }
-        updateHUD(latestState);
+        if (!gamePaused) updateHUD(latestState);
+        else if (!nextHUD) {
+          window.Cockpit.update(latestState);
+          nextHUD = performance.now();
+        }
       } catch (err) {
         console.error(err);
       }
@@ -215,8 +232,10 @@
 
     // 根据新事件触发实机音效与全屏击杀警示
     const evs = st.events || [];
-    if (evs.length > lastEventTotal) {
-      for (let i = lastEventTotal; i < evs.length; i++) {
+    const tail = evs.map(e => `${e.type}:${e.actor}:${e.target}:${e.skill}`);
+    const start = tailOverlap(heardEvents, tail);
+    if (start < evs.length) {
+      for (let i = start; i < evs.length; i++) {
         const ev = evs[i];
         if (ev.type === 1) {
           if (window.GameSFX) window.GameSFX.play("explosion");
@@ -229,43 +248,10 @@
         }
       }
     }
-    lastEventTotal = evs.length;
-
-    const alive = (st.fleets || []).filter((f) => f.alive).length;
-    document.getElementById("aliveLabel").textContent = `可见存活: ${alive}/6`;
-
-    const modeEl = document.getElementById("modeBadge");
-    modeEl.textContent = st.demoMode ? "沙盒预览模式 (demo)" : "标准组员联调模式";
-    modeEl.classList.toggle("demo", !!st.demoMode);
+    heardEvents = tail;
 
     const p0 = (st.fleets || []).find((f) => f.id === 0);
     if (p0) {
-      const energyVal = Math.ceil(p0.energy != null ? p0.energy : 100);
-      const energyMax = Math.ceil(p0.maxEnergy != null ? p0.maxEnergy : 100);
-      const energyLabel = p0.overheated
-        ? `<b style="color:#f97316;">${energyVal}/${energyMax} 过载</b>`
-        : `<b style="color:#38bdf8;">${energyVal}/${energyMax}</b>`;
-      document.getElementById("statsGrid").innerHTML = `
-        <div class="stat-item">血量<b>${Math.ceil(p0.hp)}/${Math.ceil(p0.maxHp)}</b></div>
-        <div class="stat-item">充能${energyLabel}</div>
-        <div class="stat-item">防御<b>${p0.def.toFixed(0)}</b></div>
-        <div class="stat-item">移速<b>${p0.spd.toFixed(0)}</b></div>
-        <div class="stat-item">攻倍<b>${p0.atkMult.toFixed(2)}x</b></div>
-        <div class="stat-item">射程<b>${p0.range.toFixed(0)}</b></div>
-        <div class="stat-item">视野<b>${p0.vision.toFixed(0)}</b></div>
-      `;
-
-      const pLabels = ["移速+", "攻击+", "视野+", "射程+", "防御+", "血量+", "充能+"];
-      const passivesHtml = (p0.passives || [])
-        .map((cnt, idx) => (cnt > 0 ? `<span class="passive-chip">${pLabels[idx]} x${cnt}</span>` : ""))
-        .join("");
-      document.getElementById("passivesRow").innerHTML = passivesHtml || '<span style="font-size:10px;color:#64748b;">暂无永久被动增益</span>';
-
-      // 低血量警示 & 护盾/激光音效触发
-      const alertEl = document.getElementById("screenAlertFx");
-      if (alertEl) {
-        alertEl.classList.toggle("alert-lowhp", p0.alive && p0.hp > 0 && p0.hp / Math.max(1, p0.maxHp) < 0.28);
-      }
       if (p0.shield > prevPlayerShield + 0.5 && window.GameSFX) {
         window.GameSFX.play("shield");
       }
@@ -274,48 +260,21 @@
         window.GameSFX.play("laser");
       }
 
-      // 更新 8 个主动技能槽（含冷却扇形动画 --cd-pct）
-      const bar = document.getElementById("skillBar");
-      bar.innerHTML = "";
-      (p0.slots || []).forEach((sl, idx) => {
-        const div = document.createElement("div");
-        const isReady = sl.owned && sl.cd <= 0.01 && sl.chg > 0;
-        const maxCd = Math.max(0.5, sl.maxCd || 8.0);
-        const cdPct = sl.owned && sl.cd > 0.05 ? Math.min(100, Math.round((sl.cd / maxCd) * 100)) : 0;
-        div.className = `skill-slot ${sl.owned ? (isReady ? "ready" : "") : "empty"}`;
-        div.innerHTML = `
-          <span class="skill-key">${idx + 1}</span>
-          ${sl.owned && sl.maxChg > 1 ? `<span class="skill-chg">${sl.chg}/${sl.maxChg}</span>` : ""}
-          <span class="skill-name">${sl.owned ? sl.name : "空槽"}</span>
-          ${sl.owned && sl.cd > 0.05 ? `<div class="skill-cd-overlay" style="--cd-pct:${cdPct}">${sl.cd.toFixed(1)}</div>` : ""}
-        `;
-        if (sl.owned) {
-          div.onclick = () => { pendingCastSlot = idx; };
-        }
-        bar.appendChild(div);
-      });
     }
-
-    // 更新事件日志
-    const logEl = document.getElementById("eventLog");
-    logEl.innerHTML = (st.events || []).slice().reverse().map((ev) => {
-      if (ev.type === 1) return `<li class="warn">[战损] 舰队#${ev.actor} 击毁了 舰队#${ev.target}</li>`;
-      if (ev.type === 2) return `<li class="pick">[遗迹] 舰队#${ev.actor} 获得了「${ev.skillName}」</li>`;
-      if (ev.type === 3) return `<li>[战术] 舰队#${ev.actor} 释放了「${ev.skillName}」</li>`;
-      if (ev.type === 4) return `<li class="ally">[结盟] 舰队#${ev.actor} 与 舰队#${ev.target} 缔结临时同盟</li>`;
-      if (ev.type === 5) return `<li class="ally">[共享] 同盟分享了技能「${ev.skillName}」</li>`;
-      if (ev.type === 6) return `<li class="warn">[熔断] 仅剩单一战队，同盟自动解散！</li>`;
-      if (ev.type === 7) return `<li class="warn">[伏击] 星球隐形炮台袭击了 舰队#${ev.target}！</li>`;
-      if (ev.type === 8) return `<li class="warn">[入侵] 舰队#${ev.actor} 成功神经劫持 舰队#${ev.target}！</li>`;
-      return "";
-    }).join("");
-
-    if (st.phase === 2) {
-      document.getElementById("endOverlay").classList.remove("hidden");
-      const winText = st.winner === 0 ? "恭喜！你的舰队统治了这片暗林星渊！" : `胜者：舰队 #${st.winner}`;
-      document.getElementById("endSubtitle").textContent = st.winner >= 0 ? winText : "所有舰队同归于尽，星渊重归死寂。";
+    const now = performance.now();
+    if (now >= nextHUD || start < evs.length) {
+      nextHUD = now + 48;
+      window.Cockpit.update(st);
     }
   }
+
+  window.addEventListener('empire-cast', e => {
+    if (!gamePaused) pendingCastSlot = e.detail;
+  });
+  window.addEventListener('blur', () => {
+    firing = 0;
+    Object.keys(keys).forEach(k => { keys[k] = false; });
+  });
 
   // 主渲染与输入采样循环
   function tick() {
@@ -347,10 +306,7 @@
       pendingAllyId = -1;
     }
 
-    const titleBlocking = window.TitleScreen && window.TitleScreen.isActive() && !window.TitleScreen.isLaunching();
-    if (latestState && !titleBlocking) {
-      renderer.render(latestState, aimWorld, godView);
-    }
+    renderer.render(latestState, aimWorld, !!godView);
     requestAnimationFrame(tick);
   }
 

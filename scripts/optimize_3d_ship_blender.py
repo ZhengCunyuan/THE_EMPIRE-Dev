@@ -78,6 +78,7 @@ def optimize_ship_glb(
     max_tris: int = 25000,
     target_length: float = 4.6,
     yaw_deg: float = 0.0,
+    no_auto_yaw: bool = False,
 ):
     clear_scene()
     print(f"[Blender] 导入原始模型: {input_glb}")
@@ -138,9 +139,8 @@ def optimize_ship_glb(
         o.location -= center
         o.parent = root
 
-    # 4. 舰首对齐 -Z（在 Blender Z-up 中，+Y 轴导出 glTF export_yup=True 时自动变为 -Z 前向！）
-    # 若水平方向 X 比 Y 更长，自动绕 Z 轴旋转 90° 让舰身沿 Blender Y 轴展开
-    auto_yaw = 90.0 if dims.x > dims.y * 1.15 else 0.0
+    # 4. 舰首对齐 -Z（若传 --no-auto-yaw 则保持原始朝向，适用于对称正对镜头的星门巨构）
+    auto_yaw = 0.0 if no_auto_yaw else (90.0 if dims.x > dims.y * 1.15 else 0.0)
     total_yaw_rad = math.radians(auto_yaw + yaw_deg)
     root.rotation_euler = (0.0, 0.0, total_yaw_rad)
 
@@ -188,6 +188,7 @@ def main():
     parser.add_argument("--max-tris", type=int, default=25000)
     parser.add_argument("--target-length", type=float, default=4.6)
     parser.add_argument("--yaw-deg", type=float, default=0.0)
+    parser.add_argument("--no-auto-yaw", action="store_true")
     args = parser.parse_args(argv)
 
     optimize_ship_glb(
@@ -197,6 +198,7 @@ def main():
         max_tris=args.max_tris,
         target_length=args.target_length,
         yaw_deg=args.yaw_deg,
+        no_auto_yaw=args.no_auto_yaw,
     )
 
 
