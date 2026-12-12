@@ -161,6 +161,7 @@ void skill_grant(GameState *s, int fleetId, SkillType t) {
     if (!f->alive || !skill_get_meta(t)) return;
 
     if (t == SKILL_HEAL) {
+        f->grants[t]++;
         float heal = f->maxHp * HEAL_RESOURCE_RATIO;
         if (heal < HEAL_RESOURCE_MIN_HP) heal = HEAL_RESOURCE_MIN_HP;
         f->hp += heal;
@@ -172,6 +173,7 @@ void skill_grant(GameState *s, int fleetId, SkillType t) {
         int *p = &f->passiveStacks[t];
         if (*p >= CAP) return;
         (*p)++;
+        f->grants[t]++;
         if (t == SKILL_PERM_HP) {   /* 血量：按基础血量百分比扩容，同步补血 */
             float add = BASE_MAX_HP * (mult(*p, HP_PER, HP_CAP) - mult(*p - 1, HP_PER, HP_CAP));
             f->maxHp += add;
@@ -193,7 +195,7 @@ void skill_grant(GameState *s, int fleetId, SkillType t) {
         }
         return;
     }
-    (void)add_slot(f, t);
+    if (add_slot(f, t) >= 0) f->grants[t]++;
 }
 
 void skill_update_resources(GameState *s) {

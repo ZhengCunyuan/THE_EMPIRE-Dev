@@ -1,17 +1,44 @@
-import {tailOverlap} from './battle_effects.js?v=37';
-import {SpaceRenderer} from './renderer.js?v=37';
+import {tailOverlap} from './battle_effects.js?v=38';
+import {SpaceRenderer} from './renderer.js?v=38';
 /**
  * 《帝国余烬：暗林法则》WebSocket 客户端与键鼠交互控制器
  */
 (function () {
-  const SKILL_NAMES = [
-    "",
-    "1.范围攻击", "2.持续护盾", "3.快速移动", "4.军团",
-    "5.移速提升+", "6.攻击提升+", "7.干扰", "8.大范围护盾",
-    "9.探照灯", "10.视野扩大+", "11.幻影", "12.雷达",
-    "13.星球炮台", "14.强力激光", "15.射程提高+", "16.防御提高+",
-    "17.血量提高+", "18.入侵", "19.充能上限+", "20.血量恢复"
-  ];
+  // Buffer ~2–3 ticks. Only interpolate positions, never input, fog or combat events.
+  const samples = [];
+  let playTime, lastPaint;
+  function remember(st) {
+    const prev = samples.at(-1);
+    if (prev && st.frame === prev.frame && st.frame !== 0) return;
+    if (!prev || st.frame < prev.frame || !st.frame || st.time - prev.time > .25) {
+      samples.length = 0;
+      playTime = st.time - .045;
+      lastPaint = performance.now();
+    }
+    samples.push(st);
+    if (samples.length > 12) samples.shift();
+  }
+
+  function visualState(st) {
+    if (!st || samples.length < 2) return st;
+    const now = performance.now();
+    const dt = (now - lastPaint) / 1000;
+    lastPaint = now;
+    const error = st.time - .045 - (playTime + dt);
+    // Correct drift slowly instead of replicating WebSocket arrival jitter.
+    playTime = Math.min(st.time, playTime + dt *
+      (1 + Math.max(-.10, Math.min(.10, error * 5))));
+    while (samples.length > 2 && samples[1].time <= playTime) samples.shift();
+    const [a,b] = samples;
+    const u = Math.max(0, (playTime - a.time) / Math.max(.0001, b.time - a.time));
+    const fleets = st.fleets.map(f => {
+      const left = a.fleets.find(v => v.id === f.id);
+      const right = b.fleets.find(v => v.id === f.id);
+      if (!left || !right || !f.alive || Math.hypot(f.x-left.x,f.y-left.y) > 60) return f;
+      return {...f, x:left.x+(right.x-left.x)*u, y:left.y+(right.y-left.y)*u};
+    });
+    return {...st, fleets};
+  }
 
   const canvas = document.getElementById("gameCanvas");
   const minimap = document.getElementById("minimapCanvas");
@@ -94,7 +121,7 @@ import {SpaceRenderer} from './renderer.js?v=37';
   for (let i = 1; i <= 20; i++) {
     const btn = document.createElement("button");
     btn.className = "debug-skill-btn";
-    btn.textContent = SKILL_NAMES[i];
+    btn.textContent = String(i);
     btn.onclick = () => {
       sendJson({ type: "grantSkill", fleetId: 0, skillType: i });
     };
@@ -196,6 +223,13 @@ import {SpaceRenderer} from './renderer.js?v=37';
     ws.onmessage = (ev) => {
       try {
         latestState = JSON.parse(ev.data);
+        remember(latestState);
+        for (const skill of latestState.skills || []) {
+          const button = debugGrid.children[skill.id - 1];
+          if (button.title === skill.desc) continue;
+          button.textContent = skill.id + "." + skill.name;
+          button.title = skill.desc;
+        }
         if (window.TitleScreen && lastMode !== !!latestState.demoMode) {
           lastMode = !!latestState.demoMode;
           window.TitleScreen.setServerStatus(true, latestState.demoMode ? "SANDBOX PREVIEW" : "STANDARD 4-MODULE CORE");
@@ -284,7 +318,9 @@ import {SpaceRenderer} from './renderer.js?v=37';
     if (keys["a"] || keys["arrowleft"]) mx -= 1;
     if (keys["d"] || keys["arrowright"]) mx += 1;
 
-    const aimWorld = renderer.screenToWorld(mouseScreen.x, mouseScreen.y);
+    // Resolve the pointer with the same camera matrix used to draw this frame.
+    const aimWorld = renderer.render(visualState(latestState), mouseScreen, !!godView)
+      || renderer.screenToWorld(mouseScreen.x, mouseScreen.y);
 
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({
@@ -306,7 +342,6 @@ import {SpaceRenderer} from './renderer.js?v=37';
       pendingAllyId = -1;
     }
 
-    renderer.render(latestState, aimWorld, !!godView);
     requestAnimationFrame(tick);
   }
 

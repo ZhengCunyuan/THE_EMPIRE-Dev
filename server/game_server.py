@@ -86,12 +86,12 @@ class EmpireBridge:
         self.input_state = {
             "moveX": 0.0,
             "moveY": 0.0,
-            "aimX": 1600.0,
-            "aimY": 1200.0,
+            "aimX": 2400.0,
+            "aimY": 1800.0,
             "firing": 0,
             "castSlot": -1,
-            "skillX": 1600.0,
-            "skillY": 1200.0,
+            "skillX": 2400.0,
+            "skillY": 1800.0,
             "skillTargetId": -1,
             "allyTargetId": -1,
             "godView": 0,
@@ -177,8 +177,8 @@ class EmpireBridge:
             if msg_type == "input":
                 self.input_state["moveX"] = float(payload.get("moveX", 0.0))
                 self.input_state["moveY"] = float(payload.get("moveY", 0.0))
-                self.input_state["aimX"] = float(payload.get("aimX", 1600.0))
-                self.input_state["aimY"] = float(payload.get("aimY", 1200.0))
+                self.input_state["aimX"] = float(payload.get("aimX", 2400.0))
+                self.input_state["aimY"] = float(payload.get("aimY", 1800.0))
                 self.input_state["firing"] = int(payload.get("firing", 0))
                 if payload.get("castSlot", -1) >= 0:
                     self.input_state["castSlot"] = int(payload["castSlot"])
@@ -317,6 +317,7 @@ def handle_ws_client(conn: socket.socket, bridge: EmpireBridge):
             f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
         )
         conn.sendall(resp.encode("ascii"))
+        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         conn.settimeout(None)
 
         stop_flag = threading.Event()

@@ -181,22 +181,13 @@ static void init_star_systems_and_planets(GameState *s)
         0x38BDF8, 0x22D3EE, 0xF97316,
         0x818CF8, 0xFBBF24, 0xFB7185
     };
-    static const Vec2 kSysCenters[MAX_STAR_SYSTEMS] = {
-        { 580.0f,  520.0f  },
-        { 1600.0f, 460.0f  },
-        { 2620.0f, 540.0f  },
-        { 640.0f,  1820.0f },
-        { 1620.0f, 1780.0f },
-        { 2580.0f, 1840.0f }
-    };
-
     s->starSystemCount = MAX_STAR_SYSTEMS;
     for (int i = 0; i < MAX_STAR_SYSTEMS; i++) {
         StarSystem *sys = &s->systems[i];
         sys->id = i;
         snprintf(sys->name, sizeof(sys->name), "%s", kSysNames[i]);
-        sys->center = kSysCenters[i];
-        sys->territoryRadius = 480.0f;
+        sys->center = (Vec2){(i % 3 + .5f) * MAP_W / 3, (i / 3 + .5f) * MAP_H / 2};
+        sys->territoryRadius = 660.0f;
         sys->colorHex = kSysColors[i];
     }
 
@@ -209,49 +200,25 @@ static void init_star_systems_and_planets(GameState *s)
         0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5
     };
 
+    /* 每个星系内均分角度，随机旋转整个星系。最小间距为 320√3，
+       足够两颗最大行星、资源环和通航带，避免重试失败后重叠。 */
+    int counts[MAX_STAR_SYSTEMS] = {0}, index[MAX_STAR_SYSTEMS] = {0};
+    float phase[MAX_STAR_SYSTEMS];
     s->planetCount = MAX_PLANETS;
+    for (int p = 0; p < MAX_PLANETS; p++) counts[kPlanetSys[p]]++;
+    for (int i = 0; i < MAX_STAR_SYSTEMS; i++) phase[i] = rng_range(0, 2*(float)M_PI);
     for (int p = 0; p < MAX_PLANETS; p++) {
         Planet *pl = &s->planets[p];
+        int sys = kPlanetSys[p];
         pl->id = p;
-        pl->systemId = kPlanetSys[p];
+        pl->systemId = sys;
         snprintf(pl->name, sizeof(pl->name), "%s", kPlanetNames[p]);
-        pl->radius = rng_range(34.0f, 52.0f);
+        pl->radius = index[sys] == 0 ? rng_range(146, 180) : rng_range(88, 132);
         pl->turretUnitId = -1;
-
-        Vec2 sysCenter = s->systems[pl->systemId].center;
-        int placed = 0;
-        for (int tries = 0; tries < 60; tries++) {
-            float ang = rng_range(0.0f, 2.0f * (float)M_PI);
-            float dist = rng_range(90.0f, 340.0f);
-            Vec2 cand = {
-                sysCenter.x + cosf(ang) * dist,
-                sysCenter.y + sinf(ang) * dist
-            };
-            if (cand.x < MAP_MARGIN + 80.0f) cand.x = MAP_MARGIN + 80.0f;
-            if (cand.x > MAP_W - MAP_MARGIN - 80.0f) cand.x = MAP_W - MAP_MARGIN - 80.0f;
-            if (cand.y < MAP_MARGIN + 80.0f) cand.y = MAP_MARGIN + 80.0f;
-            if (cand.y > MAP_H - MAP_MARGIN - 80.0f) cand.y = MAP_H - MAP_MARGIN - 80.0f;
-
-            int ok = 1;
-            for (int q = 0; q < p; q++) {
-                float minD = pl->radius + s->planets[q].radius + 170.0f;
-                if (core_dist_sq(cand, s->planets[q].pos) < minD * minD) {
-                    ok = 0;
-                    break;
-                }
-            }
-            if (ok) {
-                pl->pos = cand;
-                placed = 1;
-                break;
-            }
-        }
-        if (!placed) {
-            pl->pos = (Vec2){
-                250.0f + (float)(p % 5) * 620.0f,
-                280.0f + (float)(p / 5) * 780.0f
-            };
-        }
+        float angle = phase[sys] + 2*(float)M_PI * index[sys]++ / counts[sys];
+        float dist = rng_range(320, 430);
+        Vec2 center = s->systems[sys].center;
+        pl->pos = (Vec2){center.x + cosf(angle)*dist, center.y + sinf(angle)*dist};
     }
 }
 
@@ -299,6 +266,7 @@ void state_init(GameState *s, unsigned int seed)
         f->laserHitUnitId = -1;
         f->invasionTargetId = -1;
         f->invaderFleetId = -1;
+        f->botTarget = -1;
 
         /* 保证开局舰队随机分散且远离星球核心与彼此 */
         Vec2 spawn = { MAP_W * 0.5f, MAP_H * 0.5f };
@@ -307,6 +275,14 @@ void state_init(GameState *s, unsigned int seed)
                 rng_range(MAP_MARGIN + 60.0f, MAP_W - MAP_MARGIN - 60.0f),
                 rng_range(MAP_MARGIN + 60.0f, MAP_H - MAP_MARGIN - 60.0f)
             };
+            /* 玩家从随机主星侧方驶入，保留随机星域和出生安全距离。 */
+            if (i == 0 && tries < 50) {
+                const int primary[] = {0, 2, 5, 7, 9, 12};
+                const Planet *pl = &s->planets[primary[(int)rng_range(0, 6) % 6]];
+                float side = cand.x < MAP_W*.5f ? -1.f : 1.f;
+                cand = (Vec2){pl->pos.x + side*(pl->radius + 102), pl->pos.y + 58};
+                if (cand.x < MAP_MARGIN+60 || cand.x > MAP_W-MAP_MARGIN-60) continue;
+            }
             int ok = 1;
             for (int k = 0; k < i; k++) {
                 if (core_dist_sq(cand, s->fleets[k].pos) < MIN_FLEET_SPAWN_DIST * MIN_FLEET_SPAWN_DIST) {

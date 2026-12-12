@@ -5,10 +5,9 @@
 #include <math.h>
 #include <stddef.h>
 
-void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, float dt)
+void bot_generate_commands(GameState *s, Command *outCmds, int maxCmds, float dt)
 {
     if (!s || !outCmds || maxCmds <= 0) return;
-    (void)dt;
 
     int count = (s->fleetCount < maxCmds) ? s->fleetCount : maxCmds;
     for (int i = 0; i < count; i++) {
@@ -22,7 +21,7 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
         cmd->skillTargetFleetId = -1;
         cmd->requestAllyFleetId = -1;
 
-        const Fleet *self = &s->fleets[i];
+        Fleet *self = &s->fleets[i];
         if (!self->alive || self->isPlayer) continue;
 
         /* 1. 寻找视野内的敌对舰队与友军 */
@@ -38,12 +37,20 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
             }
         }
 
+        /* 目标切换后先观察，再间隔采样。计时随模拟推进，暂停时不会累积。 */
+        self->botCastDelay = fmaxf(0, self->botCastDelay - dt);
+        if (self->botTarget != bestEnemy) {
+            self->botTarget = bestEnemy;
+            self->botThink = .65f + .09f * (i % 3);
+            self->botLocked = 0;
+        }
+
         /* 2. 单人模式下单方面请求结盟（上限 MAX_ALLIANCE_MEMBERS = 3 人） */
         if (s->phase == PHASE_BATTLE && self->hp < self->maxHp * 0.52f && bestEnemy >= 0) {
             int myCount = (self->allianceId >= 0) ? s->alliances[self->allianceId].count : 1;
             int enemyTeam = s->fleets[bestEnemy].allianceId;
             int enemyCount = (enemyTeam >= 0) ? s->alliances[enemyTeam].count : 1;
-            if (myCount + enemyCount <= MAX_ALLIANCE_MEMBERS && (s->frame % 90 == (uint32_t)(i * 15))) {
+            if (myCount + enemyCount <= MAX_ALLIANCE_MEMBERS && (s->frame % 240 == (uint32_t)(i * 15))) {
                 cmd->requestAllyFleetId = bestEnemy;
             }
         }
@@ -67,8 +74,17 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
             float dx = (d > 1e-4f) ? (target->pos.x - self->pos.x) / d : 1.0f;
             float dy = (d > 1e-4f) ? (target->pos.y - self->pos.y) / d : 0.0f;
 
-            cmd->aimWorldPos = target->pos;
-            cmd->firingLaser = (d <= self->baseLaserRange + 90.0f) ? 1 : 0;
+            self->botThink -= dt;
+            if (self->botThink <= 0) {
+                self->botLocked = 1;
+                self->botAim = target->pos;
+                self->botThink = .33f + .06f * (i % 3);
+            }
+            if (!self->botLocked) continue;
+            cmd->aimWorldPos = self->botAim;
+            /* 短点射之间留出脱离窗口，各舰节奏错开。 */
+            cmd->firingLaser = d <= self->baseLaserRange + 28.0f &&
+                fmodf(s->elapsedTime + i*.81f, 3.8f) < 2.45f;
 
             /* 保持最佳激光交战距离并侧向走位 */
             if (d > self->baseLaserRange * 0.85f) {
@@ -80,7 +96,7 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
                 cmd->moveDir = (Vec2){ -dy * dir, dx * dir };
             }
 
-            /* 智能尝试释放就绪主动技能 */
+            if (self->botCastDelay > 0) continue;
             for (int sl = 0; sl < MAX_ACTIVE_SLOTS; sl++) {
                 const ActiveSkillSlot *slot = &self->activeSlots[sl];
                 if (!slot->owned || slot->cooldown > 0.0f || slot->charges <= 0) continue;
@@ -94,7 +110,7 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
                 if (slot->type == SKILL_HEAVY_LASER || slot->type == SKILL_INVASION ||
                     slot->type == SKILL_PHANTOM || slot->type == SKILL_JAMMING) {
                     cmd->castSlot = sl;
-                    cmd->skillTargetPos = target->pos;
+                    cmd->skillTargetPos = self->botAim;
                     cmd->skillTargetFleetId = bestEnemy;
                     break;
                 }
@@ -102,6 +118,7 @@ void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, fl
                     cmd->castSlot = sl; break;
                 }
             }
+            if (cmd->castSlot >= 0) self->botCastDelay = 2.8f;
         } else if (bestRes >= 0) {
             Vec2 rp = s->resources[bestRes].pos;
             float d = core_dist(self->pos, rp);

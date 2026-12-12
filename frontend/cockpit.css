@@ -520,3 +520,24 @@ body.in-title .cockpit { visibility: hidden; opacity: 0; pointer-events: none; }
 @media (max-height: 540px) and (max-width: 1150px) {
   .cockpit .cockpit-report { bottom: calc(22px + var(--dial)); }
 }
+
+/* Keep the briefing out of layout flow so awards never shift the controls. */
+#skillBrief {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(94vw, 650px); padding: 8px 18px;
+  display: flex; align-items: center; gap: 12px; pointer-events: none;
+  background: linear-gradient(90deg,#080d14a6,#070f18ed 16% 84%,#080d14a6);
+  border-block: 1px solid #b7ccd33b; color: #d0dedf; font-size: 13px;
+}
+#skillBrief[hidden] { display: none; }
+#briefSource, #briefName { white-space: nowrap; }
+#briefSource { color: var(--amber); font: 11px var(--hud-mono); }
+#briefName { color: var(--blue); font-weight: 500; font-size: 14px; letter-spacing: .07em; }
+.slot-role { color: #b6c8cf; font-size: 10px; line-height: 1.25; min-height: 1.25em; }
+.slot-name { font-size: clamp(10px,.86vw,12px); color: #ecf3ed; }
+.empty .slot-name { color: var(--muted); }
+.cockpit .passives-row span { pointer-events: auto; cursor: help; }
+@media (max-width: 1050px) {
+  .slot-role { display:none; }
+  #skillBrief { font-size:12px; gap:7px; padding:6px 9px; }
+}

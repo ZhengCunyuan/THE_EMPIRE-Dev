@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { makeWorld } from './orbital_bodies.js?v=37';
+import { makeWorld } from './orbital_bodies.js?v=38';
 
 const TAU = Math.PI * 2;
 function sequence(seed) {
@@ -50,10 +50,14 @@ export class Firmament {
           vec3 ash = texture2D(veil,uv*vec2(-.81,.68)+vec2(.89,-.44)).rgb;
           float high = smoothstep(-.72,-.24,d.y);
           float aperture = smoothstep(.055,.36,length(vec2(d.x,(d.y+.07)*1.28)));
-          color *= mix(.42,.92,high) * mix(1.,.24+.76*aperture,high);
-          color += vec3(.11,.12,.17)*ash + vec3(.0013,.0017,.0038);
+          color *= mix(.32,.76,high) * mix(1.,.24+.76*aperture,high);
+          color += vec3(.075,.084,.13)*ash + vec3(.0013,.0017,.0038);
           float veilLight=length((d.xy-vec2(-.31,.16))*vec2(.84,1.1));
           color+=vec3(.035,.013,.004)*exp(-4.8*veilLight)*(1.+3.*ash);
+          // Cool shadow masses against a narrow ochre dust ridge.
+          float dust = dot(color,vec3(.28,.58,.14));
+          float ridge = exp(-5.*abs(d.x*.41+d.z*.73+.56));
+          color = mix(color, dust*vec3(1.41,.84,.51),ridge*.54);
           gl_FragColor=vec4(color,1.);
         }`
     }));
@@ -78,7 +82,7 @@ export class Firmament {
       uniforms:{pixels:{value:1}},
       vertexShader:`attribute vec3 spectrum; attribute float diameter; varying vec3 tint;
         uniform float pixels;
-        void main(){ tint=spectrum; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        void main(){ tint=spectrum*.72; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
           gl_PointSize=max(1.1,diameter*1.7*pixels); }`,
       fragmentShader:`varying vec3 tint;
         void main(){float d=length(gl_PointCoord-.5);
@@ -90,12 +94,12 @@ export class Firmament {
 
     this.horizon=new T.Group();
     scene.add(this.horizon);
-    this.crown=makeWorld(1,1610,manager,true);
-    this.crown.position.set(4650,2340,-7270);
-    this.globe=makeWorld(0,2790,manager,true);
-    this.globe.position.set(4830,-7130,-6170);
-    this.moon=makeWorld(2,420,manager,false);
-    this.moon.position.set(-3030,-1830,-5530);
+    this.crown=makeWorld(1,2220,manager,true);
+    this.crown.position.set(5130,2570,-7450);
+    this.globe=makeWorld(1,4480,manager,true,true);
+    this.globe.position.set(7120,-8710,-5800);
+    this.moon=makeWorld(2,825,manager,false);
+    this.moon.position.set(-3830,-3550,-5720);
     this.horizon.add(this.crown,this.globe,this.moon);
 
     // Warm stellar disc, aureole, and anamorphic diffraction spike.
@@ -118,13 +122,13 @@ export class Firmament {
     }
     shape.computeVertexNormals();
     const belt=new T.InstancedMesh(shape,new T.MeshStandardMaterial({
-      color:0x3d3631,roughness:.87,flatShading:true,metalness:.12}),1300);
+      color:0x493d34,roughness:.87,flatShading:true,metalness:.12}),1300);
     const part=new T.Object3D();
     for(let i=0;i<belt.count;i++) {
-      const x=(rand()-.5)*8400, z=(rand()-.5)*1500+800-x*.44;
+      const x=(rand()-.5)*10100, z=(rand()-.5)*1220+810-x*.54;
       part.position.set(x,-460-rand()*1600,z-1450+rand()*900);
       part.rotation.set(rand()*TAU,rand()*TAU,rand()*TAU);
-      part.scale.setScalar(1+rand()*3.7+Math.pow(rand(),15)*23);
+      part.scale.setScalar(1+rand()*3.7+Math.pow(rand(),16)*39);
       part.updateMatrix();
       belt.setMatrixAt(i,part.matrix);
     }

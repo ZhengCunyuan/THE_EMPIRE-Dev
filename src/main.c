@@ -1,4 +1,5 @@
 #include "core.h"
+#include "bot.h"
 #include "combat.h"
 #include "vision.h"
 #include "alliance.h"
@@ -14,7 +15,7 @@
  * 用于验证：
  *   1. 全局核心常量、星系/星球/舰队/资源初始化
  *   2. 防御减伤、护盾吸收、隐匿攻击不暴露、死亡结算
- *   3. 18 项技能核心接口全部可独立正常运行
+ *   3. 20 项技能与资源核心接口全部可独立正常运行
  *   4. 四位组员工程可一次性编译链接通过
  * ========================================================================= */
 
@@ -33,10 +34,69 @@ static int tests_passed = 0;
 
 static GameState g_testState;
 
+static void check_v38(void)
+{
+    static GameState s;
+    int clear = 1, safeSpawn = 1;
+    for (unsigned seed = 1; seed <= 256; seed++) {
+        state_init(&s, seed);
+        for (int i = 0; i < s.planetCount; i++) {
+            const Planet *a = &s.planets[i];
+            float bound = a->radius + MAP_MARGIN + 66;
+            if (a->pos.x < bound || a->pos.y < bound ||
+                a->pos.x > MAP_W-bound || a->pos.y > MAP_H-bound) clear = 0;
+            for (int j = 0; j < i; j++) {
+                const Planet *b = &s.planets[j];
+                if (core_dist(a->pos,b->pos) < a->radius+b->radius+170) clear = 0;
+            }
+            for (int j = 0; j < s.fleetCount; j++)
+                if (core_dist(a->pos,s.fleets[j].pos) < a->radius+FLEET_RADIUS+59) safeSpawn = 0;
+        }
+    }
+    CHECK(clear && safeSpawn, "256 组星图的资源环、航路与出生点有足够净空");
+    state_init(&s, 38);
+    Fleet *f = s.fleets;
+    f[0].pos = (Vec2){1000,1000};
+    f[1].pos = (Vec2){1000,850};  /* 最近可见敌舰 */
+    f[2].pos = (Vec2){1190,1000};
+    f[3].pos = (Vec2){900,1000};  /* 迷雾 */
+    f[4].pos = (Vec2){1000,1090}; /* 盟友 */
+    f[5].pos = (Vec2){1040,1040};
+    f[5].alive = 0;
+    alliance_join(&s, 0, 4);
+    for (int i = 1; i < MAX_FLEETS; i++) s.visible[0][i] = i != 3;
+    sk14_cast_heavy_laser(&s, 0, f[2].pos);
+    CHECK(f[1].hp < f[1].maxHp && f[2].hp == f[2].maxHp && f[4].hp == f[4].maxHp,
+          "远程激光优先瞄准最近可见敌舰，忽略盟友、阵亡和迷雾目标");
+    s.visible[0][1] = 0;
+    f[2].pos = (Vec2){1800,1000};
+    sk14_cast_heavy_laser(&s, 0, f[3].pos);
+    CHECK(f[3].hp < f[3].maxHp, "仅有射程外目标时保留手动方向");
+    skill_grant(&s,0,SKILL_HEAL);
+    skill_grant(&s,0,SKILL_PERM_ENERGY);
+    skill_grant(&s,0,SKILL_BLINK);
+    CHECK(f[0].grants[20] == 1 && f[0].grants[19] == 1 && f[0].grants[3] == 1,
+          "即时修复、被动、主动均记录获得次数");
+
+    state_init(&s, 45);
+    Command cmd[MAX_FLEETS];
+    f[1].pos = (Vec2){1100,1000};
+    f[0].pos = (Vec2){1000,1000};
+    for (int j = 0; j < MAX_FLEETS; j++) s.visible[1][j] = j == 0;
+    skill_grant(&s,1,SKILL_RING_BURST);
+    bot_generate_commands(&s,cmd,MAX_FLEETS,.016f);
+    CHECK(!cmd[1].firingLaser && cmd[1].castSlot < 0, "AI 遭遇时有反应延迟");
+    for (int k = 0; k < 50; k++) bot_generate_commands(&s,cmd,MAX_FLEETS,.016f);
+    f[0].pos.y += 35;
+    bot_generate_commands(&s,cmd,MAX_FLEETS,.016f);
+    CHECK(f[1].botLocked && cmd[1].aimWorldPos.y == 1000 && cmd[1].castSlot < 0,
+          "AI 锁定后间隔更新目标，避免连放技能");
+}
+
 int main(void)
 {
     printf("============================================================\n");
-    printf("  《帝国余烬：暗林法则》 C 核心公共底座 & 18 项技能自检\n");
+    printf("  《帝国余烬：暗林法则》 C 核心公共底座 & 20 项技能与资源自检\n");
     printf("============================================================\n\n");
 
     /* 1. 初始化检验 */
@@ -435,6 +495,7 @@ int main(void)
           "成员3：击杀继承全部主动技能，被动 3 层继承 2 层（50% 向上取整）");
 
     printf("\n------------------------------------------------------------\n");
+    check_v38();
     printf("自检完成: %d / %d 项测试通过！\n", tests_passed, tests_run);
     printf("============================================================\n");
     return (tests_passed == tests_run) ? 0 : 1;

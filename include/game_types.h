@@ -13,8 +13,8 @@
  * ========================================================================= */
 
 /* -------------------- 1. 宇宙地图与实体容量上限 -------------------- */
-#define MAP_W                  3200.0f
-#define MAP_H                  2400.0f
+#define MAP_W                  4800.0f
+#define MAP_H                  3600.0f
 #define MAP_MARGIN             80.0f
 
 #define MAX_STAR_SYSTEMS       6
@@ -182,6 +182,10 @@ typedef struct {
     float tryingToCollectTimer;  /* >0 表示正在靠近/试图拾取星球资源（触发技能13炮台） */
 
     /* 技能系统存储：被动叠加层数 & 主动技能槽位 */
+    unsigned int grants[SKILL_COUNT]; /* 记录成功获得次数，包括即时修复和共享 */
+    int botTarget, botLocked;
+    float botThink, botCastDelay;
+    Vec2 botAim;
     int             passiveStacks[SKILL_COUNT];
     ActiveSkillSlot activeSlots[MAX_ACTIVE_SLOTS];
 

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { opticalGlow } from './firmament.js?v=37';
+import { opticalGlow } from './firmament.js?v=38';
 
 const lerp=T.MathUtils.lerp;
 const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
@@ -164,7 +164,7 @@ export class Squadrons {
       const lead=this.leader;
       lead.visible=!!p.alive;
       lead.scale.setScalar(52);
-      lead.position.set(p.x,2+Math.sin(t*1.38)*.72,p.y);
+      lead.position.set(p.x,2,p.y);
       lead.rotation.set(.035*this.thrust,this.yaw,this.bank,'YXZ');
       lead.userData.drive(t,this.thrust,Math.min(1,Math.max(0,p.spd/165-1))*this.thrust,this.shock);
     }

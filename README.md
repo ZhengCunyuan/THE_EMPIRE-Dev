@@ -1,12 +1,12 @@
 # 帝国余烬 · 暗林法则 | THE EMPIRE
 
-当前开发目录为 THE_EMPIRE_Main，主分支为 `main`。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
+当前开发目录为 THE_EMPIRE_Main，V38 试验版位于 `feat/v38-deep-space`，`main` 保留 V37。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
 
 ## 按任务定位
 
 | 任务 | 先读这些文件 |
 |---|---|
-| 启动、操作和版本说明 | [V37.md](V37.md)、`run_v37.bat`、`build.bat` |
+| 启动、操作和版本说明 | [V38.md](V38.md)、`run_v37.bat`、`build.bat` |
 | C 语言四人分工 | `src/combat.c` 运动战斗、`vision.c` 视野、`skill.c` 资源技能、`alliance.c` 结盟。公共常量见 `include/game_types.h` |
 | 技能及 AI | `src/skills/`、`src/core.c`、`src/bot.c` |
 | 传输与输入 | `src/bridge_api.c` → `server/game_server.py` → `frontend/game_client.js` |
@@ -36,6 +36,6 @@ git diff --stat v37-main..HEAD
 | `v37-original` | 原交接包 140 个文件，排除自动生成的 DLL 和 EXE |
 | `v37-main` | 整理后的工作基线，游戏启动、编译和前端依赖共 76 个文件 |
 
-工作版的 `frontend/` 只放当前使用或声明的 42 个文件。原版另外 28 个中，3 个历史模型保存在 `archive/models/`，其余 25 个及旧入口 `run_v36.bat` 可从原始标签找回。旧交接手册和旧 README 放在 `archive/`，其中的相对链接以原始目录为准。
+V37 工作版的 `frontend/` 只放当前使用或声明的 42 个文件。原版另外 28 个中，3 个历史模型保存在 `archive/models/`，其余 25 个及旧入口 `run_v36.bat` 可从原始标签找回。旧交接手册和旧 README 放在 `archive/`，其中的相对链接以原始目录为准。
 
 查看历史文件可用 `git show v37-original:frontend/title_screen.js`。导出原始快照可用 `git archive --format=zip --output=../THE_EMPIRE_v37_original.zip v37-original`。仓库为本地独立副本，不会同步原目录。

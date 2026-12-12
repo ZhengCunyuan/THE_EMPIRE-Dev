@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { opticalGlow } from './firmament.js?v=37';
+import { opticalGlow } from './firmament.js?v=38';
 
 function gateCoating(shader) {
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',

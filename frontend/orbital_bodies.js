@@ -7,14 +7,14 @@ const RING_AXIS = new THREE.Vector3(0, 0, 1)
 const ZONES = [5, 2, 3, 1, 0, 4]
 const PALETTES = [
   ['#17324f', '#9e9876', '#78b5e7', '#ffc07d', .85, .83],
-  ['#9d5832', '#ecceb2', '#c98768', '#ffd0a1', .54, 0, '#dfc8a9'],
+  ['#74412a', '#dab587', '#d99960', '#ffd0a1', .54, 0, '#dfc8a9'],
   ['#34303d', '#a6a3a7', '#807baf', '#ffb888', .13, 0],
-  ['#194e62', '#c9e1d9', '#34acca', '#85e4fc', .86, .62, '#c3d7ea'],
-  ['#302438', '#aa809c', '#9472e8', '#ffc387', 1.04, .70],
-  ['#322023', '#825f57', '#ed8051', '#ff4620', .44, .23],
+  ['#194e62', '#c9e1d9', '#658eaf', '#85e4fc', .86, .62, '#c3d7ea'],
+  ['#302438', '#977960', '#9299c2', '#ffc387', 1.04, .70],
+  ['#322023', '#825f57', '#ed8051', '#eb6925', .44, .23],
 ]
 
-const sphere = new THREE.SphereGeometry(1, 44, 30)
+const sphere = new THREE.SphereGeometry(1, 76, 52)
 const closeSphere = new THREE.SphereGeometry(1, 112, 72)
 const ring = new THREE.RingGeometry(1.28, 2.53, 144)
 const asteroid = new THREE.IcosahedronGeometry(1, 1)
@@ -179,8 +179,8 @@ void main() {
     float ray = -dot(dir,ringNormal)/(incidence + (incidence < 0. ? -.0001 : .0001));
     direct *= 1. - .68*step(0.,ray)*ringsAt(length(dir + max(ray,0.)*localSun));
   }
-  vec3 rgb = base*(.037 + .057*limb + 1.17*direct);
-  rgb += base*air*.16*smoothstep(-.6,.21,solar);
+  vec3 rgb = base*(.016 + .026*limb + 1.04*direct);
+  rgb += base*air*.10*smoothstep(-.6,.21,solar);
   float specular = pow(max(0.,dot(reflect(-sun,bumped),eye)),65.);
   rgb += vec3(.72,.85,1.)*ocean*(specular*1.4 + (1.-limb)*max(solar,0.)*.052);
   #if WORLD == 0 || WORLD == 4
@@ -207,9 +207,15 @@ void main() {
     rgb = mix(rgb,lit + air*.11*smoothstep(-.37,.09,solar),clouds);
   #endif
   rgb += air*pow(1.-limb,3.4)*smoothstep(-.58,.58,solar+.12)*1.08*haze;
+  // Keep the night side black, with a thin sunlit scattering layer.
+  rgb += vec3(1.,.61,.31)*pow(1.-limb,12.)*smoothstep(-.08,.57,solar)*.57;
   #ifdef HERO
     #if WORLD == 1
-      rgb *= .47;
+      #ifdef DISTANT
+        rgb *= .065 + .14*pow(1.-limb,3.);
+      #else
+        rgb *= .29;
+      #endif
     #elif WORLD == 0
       rgb *= .68;
     #endif
@@ -260,7 +266,7 @@ void main() {
 `
 const ringFragment = `
 uniform vec3 tint, sun;
-uniform float fade;
+uniform float fade, density;
 varying vec2 radial;
 varying vec3 offset, ringFacing;
 ${profile}
@@ -272,7 +278,7 @@ void main() {
   float detail = .83+.18*sin(r*35.)+.13*sin(r*121.);
   vec3 color = tint*detail*shadow*(.55+.92*abs(dot(sun,normalize(ringFacing))));
   color += vec3(.19,.25,.39)*.15;
-  gl_FragColor = vec4(color,ringsAt(r)*fade*.47);
+  gl_FragColor = vec4(color,ringsAt(r)*fade*density);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -330,7 +336,7 @@ function addRocks(system, worldIndex, count, fade, tilt) {
   return mesh
 }
 
-export function makeWorld(index, radius, loadingManager, hero = false) {
+export function makeWorld(index, radius, loadingManager, hero = false, distant = false) {
   const styleIndex = ((Math.trunc(index) % PALETTES.length) + PALETTES.length) % PALETTES.length
   const [low, high, air, emission, haze, clouds, ringTint] = PALETTES[styleIndex]
   const world = new THREE.Group()
@@ -350,7 +356,7 @@ export function makeWorld(index, radius, loadingManager, hero = false) {
     air: { value: new THREE.Color(air) },
     emission: { value: new THREE.Color(emission) },
     cloudAmount: { value: clouds },
-    haze: { value: haze },
+    haze: { value: distant ? haze * .5 : haze },
     ringNormal: { value: ringNormal },
     hasRings: { value: ringTint ? 1 : 0 },
   }
@@ -358,7 +364,7 @@ export function makeWorld(index, radius, loadingManager, hero = false) {
   const solid = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: surface,
-    defines: hero ? { WORLD: styleIndex, HERO: 1 } : { WORLD: styleIndex },
+    defines: { WORLD: styleIndex, HERO: hero, DISTANT: distant },
     uniforms,
   }))
   system.add(solid)
@@ -378,7 +384,7 @@ export function makeWorld(index, radius, loadingManager, hero = false) {
     const bands = new THREE.Mesh(ring, new THREE.ShaderMaterial({
       vertexShader: ringVertex,
       fragmentShader: ringFragment,
-      uniforms: { sun: uniforms.sun, tint: { value: new THREE.Color(ringTint) }, fade: uniforms.fade },
+      uniforms: { density: { value: distant ? .055 : hero ? .28 : .21 }, sun: uniforms.sun, tint: { value: new THREE.Color(ringTint) }, fade: uniforms.fade },
       side: THREE.DoubleSide,
       forceSinglePass: true,
       transparent: true,
@@ -388,7 +394,7 @@ export function makeWorld(index, radius, loadingManager, hero = false) {
     bands.renderOrder = 1
     system.add(bands)
   }
-  const rocks = ringTint || styleIndex === 2
+  const rocks = !distant && (ringTint || styleIndex === 2)
     ? addRocks(system, styleIndex, hero ? 116 : 28, uniforms.fade, tilt)
     : null
   world.userData.tick = (timeSec, opacity = 1) => {
@@ -442,7 +448,7 @@ export class OrbitalBodies {
         this.root.add(world)
       }
       world.visible = true
-      world.position.set(planet.x, -planet.r * .36, planet.y)
+      world.position.set(planet.x, -planet.r * .46, planet.y)
       world.userData.tick(timeSeconds + planet.id * 53, reveal)
     }
     for (const [id, world] of this.worlds) {

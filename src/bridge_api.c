@@ -203,7 +203,7 @@ static void sandbox_preview_step(GameState *s, Command *cmds, int cmdCount, floa
             sk13_notify_resource_attempt(s, i, s->resources[r].pos);
             float pickR = FLEET_RADIUS + RESOURCE_RADIUS;
             if (core_dist_sq(s->fleets[i].pos, s->resources[r].pos) <= pickR * pickR) {
-                skill_catalog_grant(&s->fleets[i], s->resources[r].grant);
+                skill_grant(s, i, s->resources[r].grant);
                 core_push_event(s, EVT_PICKUP, i, r, s->resources[r].grant, s->resources[r].pos);
                 s->resources[r].alive = 0;
                 break;
@@ -290,7 +290,7 @@ void empire_debug_grant_skill(GameState *s, int fleetId, int skillType)
 {
     if (!s || fleetId < 0 || fleetId >= s->fleetCount) return;
     if (skillType <= SKILL_NONE || skillType >= SKILL_COUNT) return;
-    skill_catalog_grant(&s->fleets[fleetId], (SkillType)skillType);
+    skill_grant(s, fleetId, (SkillType)skillType);
     core_push_event(s, EVT_PICKUP, fleetId, -1, (SkillType)skillType, s->fleets[fleetId].pos);
 }
 
@@ -321,10 +321,23 @@ int empire_export_json(const GameState *s, int viewerFleetId, int godView, char 
     if (viewerFleetId < 0 || viewerFleetId >= s->fleetCount) viewerFleetId = 0;
 
     int pos = 0;
-    APPEND_JSON("{\"frame\":%u,\"time\":%.2f,\"phase\":%d,\"phaseName\":\"%s\",\"winner\":%d,\"demoMode\":%d,",
+    APPEND_JSON("{\"frame\":%u,\"time\":%.4f,\"phase\":%d,\"phaseName\":\"%s\",\"winner\":%d,\"demoMode\":%d,",
                 s->frame, s->elapsedTime, (int)s->phase, phase_name(s->phase), s->winnerFleetId, empire_is_demo_mode());
 
     APPEND_JSON("\"mapW\":%.1f,\"mapH\":%.1f,", MAP_W, MAP_H);
+
+    /* 只传本舰的获得记录。初始快照也包含联调菜单需要的全表。 */
+    APPEND_JSON("\"skills\":[");
+    int emitted = 0;
+    for (int t = 1; t < SKILL_COUNT; t++) {
+        unsigned n = s->fleets[viewerFleetId].grants[t];
+        if (s->frame && !n) continue;
+        const SkillMeta *m = skill_get_meta((SkillType)t);
+        APPEND_JSON("%s{\"id\":%d,\"name\":\"%s\",\"desc\":\"%s\",\"count\":%u}",
+                    emitted ? "," : "", t, m->nameZh, m->description, n);
+        emitted++;
+    }
+    APPEND_JSON("],");
 
     /* 1. 星系 */
     APPEND_JSON("\"systems\":[");

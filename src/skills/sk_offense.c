@@ -1,6 +1,7 @@
 #include "skills/sk_offense.h"
 #include "skills/sk_passive_stats.h"
 #include "core.h"
+#include "vision.h"
 #include <math.h>
 #include <stddef.h>
 
@@ -91,6 +92,20 @@ int sk14_cast_heavy_laser(GameState *s, int fleetId, Vec2 aimPos)
     Fleet *caster = &s->fleets[fleetId];
     if (!caster->alive) return 0;
 
+    float maxRange = (caster->baseLaserRange + sk_calc_extra_range(caster)) * SK14_RANGE_MULT;
+    /* 仅辅助玩家。以真实视野判定，调试全图和雷达模糊点不参与锁定。 */
+    if (caster->isPlayer && !caster->friendlyFireOverride) {
+        float best = maxRange * maxRange;
+        for (int i = 0; i < s->fleetCount; i++) {
+            if (!core_are_hostile(s, fleetId, i) || !vision_is_visible(s, fleetId, i)) continue;
+            float d2 = core_dist_sq(caster->pos, s->fleets[i].pos);
+            if (d2 <= best) {
+                best = d2;
+                aimPos = s->fleets[i].pos;
+            }
+        }
+    }
+
     float dx = aimPos.x - caster->pos.x;
     float dy = aimPos.y - caster->pos.y;
     float len = sqrtf(dx * dx + dy * dy);
@@ -102,7 +117,6 @@ int sk14_cast_heavy_laser(GameState *s, int fleetId, Vec2 aimPos)
         dy /= len;
     }
 
-    float maxRange = (caster->baseLaserRange + sk_calc_extra_range(caster)) * SK14_RANGE_MULT;
     Vec2 endPos = {
         caster->pos.x + dx * maxRange,
         caster->pos.y + dy * maxRange

@@ -76,6 +76,56 @@
     20: '<path d="M16 26 6 16c-6-7 5-13 10-5 5-8 16-2 10 5zM4 17h7l2-4 3 8 3-4h9"/>',
   };
 
+  const brief = $("skillBrief");
+  const known = new Map();
+  const queue = [];
+  const roles = {1:"范围伤害", 2:"减伤免控", 3:"定向瞬移", 4:"召唤护卫", 7:"减速降攻",
+    8:"群体减伤", 9:"定点侦察", 11:"诱敌侦察", 12:"信号探测", 13:"伏击采集",
+    14:"自动索敌", 18:"控制敌舰"};
+  let hoverId = 0, expires = 0, lastFrame = -1;
+
+  function drawBrief() {
+    const skill = known.get(hoverId) || queue[0];
+    brief.hidden = !skill;
+    if (!skill) return;
+    const slot = slots.findIndex(view => view.type === skill.id);
+    const channel = slot >= 0 ? "按 " + (slot + 1) : skill.id === 20 ? "即时" : "被动";
+    put($("briefSource"), (hoverId ? "" : "获得 · ") + channel);
+    put($("briefName"), skill.name);
+    put($("briefText"), skill.desc);
+  }
+
+  function watchSkill(node, id) {
+    function show() { hoverId = id(); drawBrief(); }
+    function hide() { hoverId = 0; expires = 0; drawBrief(); }
+    node.addEventListener("pointerenter", show);
+    node.addEventListener("pointerleave", hide);
+    node.addEventListener("focus", show);
+    node.addEventListener("blur", hide);
+  }
+
+  function receiveSkills(st) {
+    if (st.frame < lastFrame) {
+      known.clear();
+      queue.length = 0;
+      expires = hoverId = 0;
+    }
+    lastFrame = st.frame;
+    for (const skill of st.skills || []) {
+      const prev = known.get(skill.id)?.count || 0;
+      if (skill.count > prev && !queue.some(e => e.id === skill.id)) queue.push(skill);
+      known.set(skill.id,skill);
+    }
+    const now = performance.now();
+    if (queue.length && !hoverId) {
+      if (expires && now >= expires) {
+        queue.shift();
+        expires = 0;
+      }
+      if (queue.length && !expires) expires = now + (queue.length > 1 ? 3000 : 5000);
+    }
+  }
+
   const wings = [$("skillBankPort"), $("skillBankStarboard")];
   const slots = Array.from({ length: 8 }, (_, index) => {
     const button = document.createElement("button");
@@ -88,18 +138,20 @@
         <span class="slot-cooldown"></span><span class="slot-charges"></span>
         <span class="slot-capacity"></span>
       </span>
-      <span class="slot-name">空槽</span>`;
+      <span class="slot-name">空槽</span><span class="slot-role"></span>`;
     button.disabled = true;
-    button.title = `${index + 1} · 空槽`;
     button.addEventListener("click", () => {
       window.dispatchEvent(new CustomEvent("empire-cast", { detail: index }));
     });
     wings[index < 4 ? 0 : 1].append(button);
-    return {
+    const view = {
+      role: button.querySelector(".slot-role"),
       button, icon: button.querySelector("svg"), name: button.querySelector(".slot-name"),
       cooldown: button.querySelector(".slot-cooldown"), charges: button.querySelector(".slot-charges"),
       type: 0,
     };
+    watchSkill(button, () => view.type);
+    return view;
   });
 
   function updateSlot(view, slot, index, alive) {
@@ -112,10 +164,11 @@
     view.button.classList.toggle("empty", !owned);
     view.button.classList.toggle("ready", ready);
     view.button.classList.toggle("cooling", cooling);
-    setAttr(view.button, "title", `${index + 1} · ${name}`);
+    setAttr(view.button, "aria-label", (index+1) + " · " + name + " " + (known.get(type)?.desc || ""));
     if (type !== view.type) {
       view.icon.innerHTML = icons[type] || icons[0];
       view.type = type;
+      put(view.role, roles[type] || "");
     }
     put(view.name, name);
     put(view.cooldown, cooling ? (Math.ceil(slot.cd * 10) / 10).toFixed(1) : "");
@@ -330,6 +383,7 @@
   let previousPosition;
   let speed = 0;
   function update(st) {
+    receiveSkills(st);
     const fleet = (st.fleets || []).find(({ id }) => id === 0);
     const seconds = Math.max(0, Math.floor(st.time || 0));
     put(clock, `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`);
@@ -375,12 +429,16 @@
         if (!(count > 0)) return [];
         const chip = document.createElement("span");
         chip.textContent = `${passiveLabels[index]} +${count}`;
+        const id = [5,6,10,15,16,17,19][index];
+        watchSkill(chip, () => id);
+        chip.tabIndex = 0;
         return [chip];
       });
       passives.replaceChildren(...(visible.length ? visible : ["暂无永久增益"]));
     }
     slots.forEach((view, index) => updateSlot(view, fleet?.slots?.[index], index, active));
 
+    drawBrief();
     if (st.phase === 2) {
       put(endTitle, st.winner === 0 ? "舰队获胜" : "星渊终局");
       put(endSubtitle, st.winner < 0 ? "所有舰队覆灭" : st.winner === 0 ? "你的舰队控制了暗林星渊" : `舰队 #${st.winner} 获胜`);

@@ -10,6 +10,6 @@
  * 获取敌方信息，不透视作弊；只输出 Command，不直接篡改 GameState。
  * ========================================================================= */
 
-void bot_generate_commands(const GameState *s, Command *outCmds, int maxCmds, float dt);
+void bot_generate_commands(GameState *s, Command *outCmds, int maxCmds, float dt);
 
 #endif /* BOT_H */

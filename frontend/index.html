@@ -6,8 +6,8 @@
   <title>THE EMPIRE // 帝国余烬：暗林法则</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23010104'/%3E%3Cpath d='M14 6H9L4 11V21L9 26H14M18 6H23L28 11V21L23 26H18M13 10L9 14V18L13 22M19 10L23 14V18L19 22' stroke='%23c0c3e7' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=14" />
-  <link rel="stylesheet" href="title_screen.css?v=37" />
-  <link rel="stylesheet" href="cockpit.css?v=37" />
+  <link rel="stylesheet" href="title_screen.css?v=38" />
+  <link rel="stylesheet" href="cockpit.css?v=38" />
   <script type="importmap">
     {
       "imports": {
@@ -141,6 +141,9 @@
     </section>
 
     <footer class="hud-bottom-center cockpit-deck">
+      <div id="skillBrief" role="status" aria-live="polite" hidden>
+        <span id="briefSource"></span><strong id="briefName"></strong><span id="briefText"></span>
+      </div>
       <div id="skillBar" class="cockpit-board">
         <div id="skillBankPort" class="skill-wing"></div>
         <div id="cockpitGauge" class="cockpit-gauge">
@@ -173,7 +176,7 @@
   </div>
 
   <script src="sfx.js?v=35"></script>
-  <script src="cockpit.js?v=37"></script>
-  <script type="module" src="game_client.js?v=37"></script>
+  <script src="cockpit.js?v=38"></script>
+  <script type="module" src="game_client.js?v=38"></script>
 </body>
 </html>

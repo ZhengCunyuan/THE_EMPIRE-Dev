@@ -5,19 +5,19 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { setupTitle } from './title_fleet_3d.js?v=37';
-import { mountReflection } from './lighting.js?v=37';
-import { Shipyard } from './shipyard.js?v=37';
-import { Squadrons } from './squadrons.js?v=37';
-import { OrbitalBodies } from './orbital_bodies.js?v=37';
-import { BattleEffects } from './battle_effects.js?v=37';
-import { TransitGate } from './transit.js?v=37';
-import { Firmament } from './firmament.js?v=37';
-import { Tactical } from './tactical.js?v=37';
+import { setupTitle } from './title_fleet_3d.js?v=38';
+import { mountReflection } from './lighting.js?v=38';
+import { Shipyard } from './shipyard.js?v=38';
+import { Squadrons } from './squadrons.js?v=38';
+import { OrbitalBodies } from './orbital_bodies.js?v=38';
+import { BattleEffects } from './battle_effects.js?v=38';
+import { TransitGate } from './transit.js?v=38';
+import { Firmament } from './firmament.js?v=38';
+import { Tactical } from './tactical.js?v=38';
 
 const smooth=(a,b,v)=>T.MathUtils.smoothstep(v,a,b);
 const mix=T.MathUtils.lerp;
-const tilt=.855;
+const tilt=.845;
 const duration=4.55;
 
 export class SpaceRenderer {
@@ -27,7 +27,7 @@ export class SpaceRenderer {
     });
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.toneMapping=T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=.92;
+    renderer.toneMappingExposure=.81;
     const scene=this.scene=new T.Scene();
     scene.background=new T.Color(0x010306);
     this.camera=new T.PerspectiveCamera(42,1,1,40000);
@@ -146,7 +146,7 @@ export class SpaceRenderer {
     return {x:this.center.x,y:this.center.z};
   }
   anchor(p){
-    const {x,y}=p||{x:1600,y:1200};
+    const {x,y}=p||{x:2400,y:1800};
     this.fleet.spawn.set(x,0,y);
     this.center.copy(this.fleet.spawn);
     this.sky.horizon.position.copy(this.center);
@@ -188,30 +188,28 @@ export class SpaceRenderer {
     this.gate.structure.visible=true;
     this.gate.update(t,shipZ,speed,fit);
     fleet.transit(t,elapsed,progress,shipZ,fit,p);
-    this.bloom.strength=.39+.14*speed;
+    this.bloom.strength=.32+.16*speed;
     this.rim.intensity=.52+1.1*speed;
-    this.key.intensity=2.75+1.85*lift;
-    this.fill.intensity=1.05+1.3*lift;
+    this.key.intensity=2.75+1.42*lift;
+    this.fill.intensity=1.05+.55*lift;
     return speed;
   }
-  fly(p,dt,reset){
+  fly(p,dt){
     this.gate.structure.visible=false;
     for(const {body} of this.fleet.wings)body.visible=false;
     this.gate.wave.intensity=0;
     this.currentZoom=T.MathUtils.damp(this.currentZoom,this.zoom,7,dt);
     const dist=664/this.currentZoom;
     const angle=tilt-.217*smooth(1,2.25,this.currentZoom);
-    this.key.intensity=4.6;
-    this.fill.intensity=2.35;
-    this.center.x=reset?p.x:T.MathUtils.damp(this.center.x,p.x,9,dt);
-    this.center.z=reset?p.y:T.MathUtils.damp(this.center.z,p.y,9,dt);
-    const impact=this.fleet.shock;
-    this.camera.position.set(this.center.x+impact*Math.sin(this.last*.076)*1.2,
-      Math.sin(angle)*dist+impact*Math.cos(this.last*.063)*1.6,
-      this.center.z+Math.cos(angle)*dist);
+    this.key.intensity=4.17;
+    this.fill.intensity=1.60;
+    // Ship, reticle and camera share a single interpolated reference point.
+    // Impact feedback stays on the hull, never on the player's view.
+    this.center.set(p.x,0,p.y);
+    this.camera.position.set(p.x, Math.sin(angle)*dist, p.y+Math.cos(angle)*dist);
     this.camera.rotation.set(-angle,0,0,'YXZ');
   }
-  render(state,aim,godView){
+  render(state,pointer,godView){
     if(!this.loaded||!this.mode){this.pending=state;return;}
     const now=performance.now(),dt=Math.min(.09,Math.max(.001,(now-this.last)*.001));
     this.last=now;
@@ -235,7 +233,7 @@ export class SpaceRenderer {
     if(t<1.9||this.veil.style.opacity!=='0')this.veil.style.opacity=String(1-smooth(0,1.8,t));
     let speed=0;
     if(!live) speed=this.approach(p,t,dt,elapsed);
-    else if(p)this.fly(p,dt,reset);
+    else if(p)this.fly(p,dt);
     const reveal=live?1:smooth(2.83,3.85,elapsed);
     this.sky.update(this.camera,t,speed,this.pixels);
     this.bodies.update(state,t,dt,reveal);
@@ -244,8 +242,10 @@ export class SpaceRenderer {
       this.effects.update(state,t,dt,reveal,godView);
     }
     this.composer.render();
+    const aim=this.screenToWorld(pointer.x,pointer.y);
     if (elapsed>3.97) {
       this.tactical.draw(state,this.camera,aim,godView,smooth(3.97,4.78,elapsed));
     }
+    return aim;
   }
 }
