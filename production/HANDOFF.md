@@ -13,6 +13,20 @@ Updated: 2026-12-15 (Asia/Shanghai)
   `orca terminal create --worktree path:C:\Users\35596\Desktop\THE_EMPIRE_Main --title "THE_EMPIRE ORCA Coordinator" --keep-open --json`.
 - Repository is registered in ORCA as `THE_EMPIRE_Main`.
 
+## Persistent coordinator chat
+
+Created in ORCA on 2026-12-15 for visibility and continuity inside the project:
+
+- Title: **THE EMPIRE · 制作协调室**
+- ORCA chat session: `226e6625-d0c8-454d-a413-808110ec1838`
+- Agent / model: DSH / `deepseek-account/deepseek-v4-pro`
+- Location: `THE_EMPIRE_Main` → `feat/v40-training`
+- Launch receipt: `production/orca/launch_coordinator_chat.json`
+
+The chat has read the production report, Astra's Phase 2 documents and the execution
+log, and is waiting at Gate 1. It is a normal persistent project chat, unlike the
+headless Phase 1/2 workers that were released after `worker_done`.
+
 ## Read first
 
 1. `THE_EMPIRE_ASTRA_PRODUCTION_SYSTEM_REPORT.md` (root)
