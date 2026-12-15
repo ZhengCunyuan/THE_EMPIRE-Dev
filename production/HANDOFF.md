@@ -8,7 +8,9 @@ Updated: 2026-12-15 (Asia/Shanghai)
 - Phase 2 creative direction and sample design by **GPT-6.3 Astra** are complete.
 - **Gate 1 is pending. No sample frames, no sample render, no full film.**
 - ORCA Run: `run_6be1492a0872`
-- ORCA coordinator terminal handle: `term_8ebd11c7-89be-4f5a-8080-cf2a2dd7cffb`
+- ORCA runtime/terminal handles from the Phase 1/2 session are no longer valid after
+  ORCA restarted. Create a fresh coordinator terminal and use its `--from` handle:
+  `orca terminal create --worktree path:C:\Users\35596\Desktop\THE_EMPIRE_Main --title "THE_EMPIRE ORCA Coordinator" --keep-open --json`.
 - Repository is registered in ORCA as `THE_EMPIRE_Main`.
 
 ## Read first

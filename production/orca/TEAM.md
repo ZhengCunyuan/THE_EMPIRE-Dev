@@ -1,6 +1,7 @@
 # THE EMPIRE — ORCA Production Team (Phase 1)
 
-Runtime: ORCA 1.4.307, host `local`, runtime ID `d8d1a14f-c1c1-4f48-bb04-33080bb7912f`.
+Runtime: ORCA 1.4.307, host `local`; execution-session runtime ID
+`d8d1a14f-c1c1-4f48-bb04-33080bb7912f` (process-scoped, changes on restart).
 Repository registered in ORCA: `THE_EMPIRE_Main` (`b4975350-d90f-4139-abd2-c8db207c32ed`).
 
 | Role | Agent | Model | Output ownership |

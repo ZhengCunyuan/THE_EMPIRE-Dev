@@ -68,3 +68,10 @@ manifests or Git history. Final validation must confirm this with `git status`.
   legacy asset, trailer source or Git configuration was edited.
 - Gate 1 (user approval of visual direction and T03 hero shot) is **pending**.
   No 10–15 second sample and no full-film production have been started.
+
+Session-scoped values: the runtime ID and coordinator terminal handle above belong
+to the ORCA process used for Phase 1/2. ORCA was restarted afterwards and both
+changed. The repository registration, orchestration Run and all task results
+survived the restart. To continue with `orchestration` commands, create a fresh
+coordinator terminal (`orca terminal create --worktree path:C:\Users\35596\Desktop\THE_EMPIRE_Main --title "THE_EMPIRE ORCA Coordinator" --keep-open --json`)
+and pass its handle with `--from`.

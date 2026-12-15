@@ -67,12 +67,14 @@
 |---|---|
 | ORCA CLI / App | 1.4.307 |
 | Host | `local` |
-| Runtime ID | `d8d1a14f-c1c1-4f48-bb04-33080bb7912f` |
+| Runtime ID | `d8d1a14f-c1c1-4f48-bb04-33080bb7912f`（Phase 1/2 执行会话；ORCA 重启后会变化） |
 | 项目仓库 | `THE_EMPIRE_Main`（`b4975350-d90f-4139-abd2-c8db207c32ed`） |
-| 协调终端 | `term_8ebd11c7-89be-4f5a-8080-cf2a2dd7cffb` |
+| 协调终端 | `term_8ebd11c7-89be-4f5a-8080-cf2a2dd7cffb`（该执行会话；重启后需新建） |
 | Run | `run_6be1492a0872` |
 | 任务结果 | 6 completed / 1 failed（首次 Gemini CLI 派发） |
 | 未授权事项 | 无付费云资源、无大软件安装、无凭据输出、无游戏源码/资产修改 |
+
+ORCA 已重新启动并处于 `ready` 状态；仓库注册与 Run `run_6be1492a0872` 在重启后仍保留。Runtime ID 与终端句柄属于单个 ORCA 进程，不应作为长期标识；长期标识是仓库 ID、Run ID 与落盘文件。
 
 ### 2.2 实际 Agent 分队
 
