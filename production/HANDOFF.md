@@ -2,6 +2,20 @@
 
 Updated: 2026-12-15 (Asia/Shanghai)
 
+## Control transfer (current)
+
+- **Control owner: GPT-6.3 Astra.** The project's creative and technical control has
+  been handed over by the DSH coordinator.
+- ORCA chat: **THE EMPIRE · Astra 创作总监室**
+  (`orcaSessionId: 7b235ed9-0e10-4329-9e73-de303eb916c5`),
+  Codex / `gpt-6.3-astra` / `ultra`, in `THE_EMPIRE_Main` → `feat/v40-training`.
+- Takeover prompt: `production/astra/ASTRA_TAKEOVER_PROMPT.md`.
+- Launch receipt: `production/orca/launch_astra_takeover_chat.txt`.
+- DSH remains execution support, file/record keeper and independent QA coordinator;
+  DSH does not make final art decisions.
+- **Gate 1 is still pending.** The takeover prompt explicitly forbids Astra from
+  starting sample/full-film production before the user's explicit approval.
+
 ## State
 
 - Phase 1 research / technical / QA is complete.
