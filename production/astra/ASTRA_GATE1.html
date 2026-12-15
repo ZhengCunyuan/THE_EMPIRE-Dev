@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE EMPIRE · 左下角的盟友 / Gate 1</title>
+<style>
+@font-face{font-family:Cinzel;src:url("../../frontend/assets/fonts/cinzel-400.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#313942;--ice:#91c5cd;--silver:#dce4f1;--warm:#f1c080;--contact:#e1a39b}
+body{margin:0;background:#06080e;color:var(--silver);font:16px/1.8 "Microsoft YaHei UI",system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:24px clamp(18px,4vw,58px) 52px}
+header,footer,.legend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px}
+header,footer{padding:12px 0 20px;border-bottom:1px solid var(--line)}
+header b{letter-spacing:.26em;font:23px Cinzel,serif;letter-spacing:.24em}
+small,.mono,time,nav a{font:13px/1.6 Consolas,monospace;letter-spacing:.08em;color:#a6b4c5}
+small{color:var(--warm)}h1,h2,p,figure{margin:0}h1,h2{font-family:"Songti SC",SimSun,serif;font-weight:400;line-height:1.35}
+h1{font-size:clamp(36px,4.2vw,63px);margin:12px 0 24px}h2{font-size:clamp(26px,3vw,40px);margin:10px 0 18px}
+p{max-width:50em;color:#b8c5d2}strong{color:var(--silver);font-weight:600}
+section{padding:38px 0;border-bottom:1px solid var(--line)}
+.intro{display:grid;grid-template-columns:4fr 6fr;gap:4%;align-items:center}
+figure img{display:block;width:100%;border:1px solid #27303f}
+figcaption,.caption{margin-top:10px;font-size:13px;color:#94a5bb}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.swatches span{flex:1;min-width:55px;padding-top:5px;border-top:8px solid var(--c);font:12px/1.6 Consolas,monospace;color:#afbbc9}
+a{color:#a8d2dc;text-underline-offset:.3em}
+fieldset{padding:0;border:none;min-width:0;margin:18px 0 0;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);column-gap:4%;align-items:center}
+legend{padding:0 0 12px;font-size:13px;color:#a6b4c5}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{border-left:2px solid #2d3743;color:#a3b1c2;padding:12px 0 12px 20px;cursor:pointer;grid-column:2}
+label b{display:block;font-size:19px;margin:3px 0;font-weight:500}
+label p{font-size:14px;line-height:1.65}
+input:checked+label{border-color:var(--ice);background:linear-gradient(90deg,#142630,transparent);color:white}
+input:checked+label time{color:var(--ice)}input:focus-visible+label{outline:2px solid #dce4f1}label:hover{background:#101620}
+.plot{grid-column:1;grid-row:1/4;background:#010306;border:1px solid #303947;align-self:center}
+svg{display:block;width:100%;height:auto}
+svg text{font:38px "Microsoft YaHei UI",sans-serif;fill:currentColor}
+svg .detail{font:32px Consolas,monospace;letter-spacing:2px;fill:#8395a7}
+svg .ally{color:#91c5cd}
+#rupture:checked~.plot .ally,#return:checked~.plot .ally{color:#e1a39b}
+.during,.after{display:none}
+#rupture:checked~.plot .before,#return:checked~.plot .before{display:none}
+#rupture:checked~.plot .during,#return:checked~.plot .after{display:block}
+.rail{display:grid;grid-template-columns:2fr 5fr 5fr 3fr;margin:20px 0;gap:4px}
+.rail div{padding:10px 8px 5px 0;border-top:3px solid #566372}
+.rail div:nth-child(2){border-color:#84c8ff}.rail div:nth-child(3){border-color:#e1a39b}
+.rail b{display:block;font-weight:500;font-size:18px}.rail time{font-size:12px}
+.decision{border-left:2px solid var(--warm);padding:0 0 0 22px;margin:28px 0}
+.decision p{font-size:18px;color:#e1e7ef}
+footer{border-bottom:none}nav{display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:850px){.intro,fieldset{display:flex;flex-direction:column;align-items:stretch;gap:20px}fieldset{gap:6px}.plot{order:-1;width:100%;margin-bottom:12px}label{padding:8px 12px}section{padding:25px 0}.rail{grid-template-columns:1fr 1fr;row-gap:14px}header b{font-size:19px}}
+@media(max-width:600px){svg text{font-size:60px}svg .detail{font-size:43px}.swatches span{min-width:42px}.rail b{font-size:16px}.rail div{padding-right:0}}
+@media print{body{print-color-adjust:exact}section,figure,fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><b>THE EMPIRE</b><small>GATE 01　/　S15-v01　 ·　创意提案待审</small></header>
+<section class="intro">
+<div>
+<small>帝国余烬 · 暗林法则</small>
+<h1>左下角的盟友</h1>
+<p>你们消灭了最后一个外敌。<br>一直守在左下角的那艘舰，没有动。<br><strong>它的标记变了。</strong></p>
+<p style="margin-top:20px">让黑暗留在门心，让光贴着门肋掠过。五次脉冲带人入场，随后把镜头稳稳交给玩家。</p>
+<div class="swatches" aria-label="外围、冷钢、门光、盟友、敌对、航灯的显示色">
+<span style="--c:#010104">010104</span><span style="--c:#373950">373950</span><span style="--c:#84c8ff">84C8FF</span><span style="--c:#91c5cd">91C5CD</span><span style="--c:#e1a39b">E1A39B</span><span style="--c:#f1c080">F1C080</span>
+</div>
+</div>
+<figure><a href="../../handover_references/01_golden_tone_reference_v29.jpg"><img src="../../handover_references/01_golden_tone_reference_v29.jpg" width="1920" height="1080" style="height:auto" alt="原有 V29 参考图。双钳向内，门心留黑，四舰从画面下沿驶入。"></a>
+<figcaption>原有 V29 色调参考 · 点图看原件。取墨黑、哑钢和负空间。样片用现役五肋双门，移除菜单按钮。</figcaption></figure>
+</section>
+<section>
+<div class="legend"><small>主镜头 T03　/　07.00–12.00 s</small><span class="mono">V40　·　训练演示 27　/　锁定视角</span></div>
+<h2>一个机位，看完一次反目</h2>
+<p>构图图解依据实测游戏状态与相机投影。点位代表接触，线条表示视线方向。未制作实机画面或样片。</p>
+<fieldset>
+<legend>选择一个时刻，对照左下角同一接触点。</legend>
+<input type="radio" id="together" name="moment" checked><label for="together"><time>F272　/　09.067 s</time><b>01　并肩</b><p>目光被引到右侧。左下的预备舰仍属于你的同盟。</p></label>
+<input type="radio" id="rupture" name="moment"><label for="rupture"><time>F273　/　09.100 s</time><b>02　停火协议熔断</b><p>最后的外敌消失，预备舰原位转敌。音乐里本应响起的回答缺席。</p></label>
+<input type="radio" id="return" name="moment"><label for="return"><time>F345　/　11.500 s</time><b>03　犹豫</b><p>停火后的方向指示转向旧友。再留半秒，切片名。</p></label>
+<div class="plot">
+<svg viewBox="0 0 1920 1080" role="img" aria-label="战术镜头构图示意。玩家居中，靶舰在右，预备舰位于左下。">
+<defs><radialGradient id="shade"><stop stop-color="#101a24"/><stop offset="1" stop-color="#02040a"/></radialGradient>
+<radialGradient id="planet" cx=".13" cy=".13" r=".79"><stop stop-color="#614835"/><stop offset=".45" stop-color="#24232c"/><stop offset="1" stop-color="#050811"/></radialGradient>
+<pattern id="ticks" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#546377" stroke-width="2"/></pattern></defs>
+<rect width="1920" height="1080" fill="url(#shade)"/><rect width="1920" height="1080" fill="url(#ticks)" opacity=".32"/>
+<path d="M120 50H50V120M1800 50H1870V120M50 960V1030H120M1800 1030H1870V960" stroke="#6d7c91" stroke-width="3" fill="none"/>
+<text class="detail" x="100" y="132">T03　/　PLANE PROJECTION</text>
+<circle cx="463" cy="395" r="172" fill="url(#planet)" stroke="#403833" stroke-width="3"/>
+<text x="463" y="408" text-anchor="middle" style="fill:#99a4b0">训练星</text>
+<g fill="none" stroke="#455568" stroke-width="3"><ellipse cx="960" cy="600" rx="610" ry="427" stroke-dasharray="15 17"/><path d="M880 540H1040M960 460V620" opacity=".6"/></g>
+<g class="before"><path d="M986 540H1428" stroke="#39aeff" stroke-width="15"/><path d="M986 540H1428" stroke="#ecf6ff" stroke-width="4"/>
+<circle cx="1428" cy="540" r="25" fill="#e1a39b"/><text x="1428" y="465" text-anchor="middle" style="fill:#e1a39b">靶舰</text><text class="detail" x="1580" y="132">F272</text></g>
+<g class="during"><path d="M1010 540H1360" stroke="#84c8ff" stroke-width="5"/><circle cx="1428" cy="540" r="62" stroke="#f1c080" fill="none" stroke-width="4" stroke-dasharray="40 22"/><text class="detail" x="1580" y="132">F273</text></g>
+<g class="after"><path d="M916 563L736 655L763 614M736 655L783 658" fill="none" stroke="#bfd4db" stroke-width="5"/><path d="M736 655L595 728" fill="none" stroke="#bfd4db" stroke-width="3" stroke-dasharray="10 12"/><text class="detail" x="1580" y="132">F345</text></g>
+<circle cx="960" cy="540" r="29" fill="#dce4f1"/><text x="960" y="454" text-anchor="middle" style="fill:#dce4f1">本舰</text>
+<g class="ally"><circle cx="587" cy="732" r="26" fill="currentColor"/><circle cx="587" cy="732" r="48" stroke="currentColor" stroke-width="3" fill="none"/>
+<text class="before" x="587" y="862" text-anchor="middle">预备舰 · 盟友</text>
+<text class="during" x="587" y="862" text-anchor="middle">预备舰 · 敌对</text>
+<text class="after" x="587" y="862" text-anchor="middle">预备舰 · 敌对</text></g>
+<text class="detail" x="1460" y="972">ZOOM 1.30</text>
+</svg></div>
+</fieldset>
+<p class="caption">点位、虚线及关系旁注仅用于审阅。实拍保留游戏原生身份提示，训练段没有正式局红色警报。</p>
+</section>
+<section>
+<div class="legend"><small>样片提案　/　四镜</small><span class="mono">1920 × 1080　 ·　30p　 ·　450 帧</span></div>
+<div class="rail"><div><time>00–02 s</time><b>门壁出光</b></div><div><time>02–07 s</time><b>四舰穿门　/　连续上拉</b></div><div><time>07–12 s</time><b>同盟熔断　/　左下角</b></div><div><time>12–15 s</time><b>双语落款</b></div></div>
+<p>原创双声部，无旁白。正式片提案 60 秒。当前只审视觉方向和主镜头。</p>
+</section>
+<div class="decision"><small>GATE 1　/　建议回复</small><p>批准墨黑冷钢、局部琥珀与方门连续穿越的视觉方向，批准 T03「左下角的盟友」为主镜头，仅制作 15 秒完整样片。</p></div>
+<footer><span class="mono">Gate 2 须另审带声样片，获批后才能开始全片制作。</span><nav><a href="ASTRA_CREATIVE_BRIEF.md">创作简报</a><a href="ASTRA_SHOT_DESIGN.md">帧表与镜头</a><a href="ASTRA_PRODUCTION_PLAN.md">审批与计划</a></nav></footer>
+</main></body></html>
