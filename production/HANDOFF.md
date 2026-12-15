@@ -15,6 +15,18 @@ Updated: 2026-12-15 (Asia/Shanghai)
   DSH does not make final art decisions.
 - **Gate 1 is still pending.** The takeover prompt explicitly forbids Astra from
   starting sample/full-film production before the user's explicit approval.
+- **Takeover accepted and verified** in
+  `production/astra/TAKEOVER_CHECK_2026-12-15.md`: Astra re-read the primary sources,
+  confirmed the repository/ORCA state, re-checked the two live GLB/tick facts, viewed
+  the reference image, sampled the 10 s video by timestamp, listened to an original SFX,
+  and passed a minimal end-to-end internal subagent test. Persistent Mode, unattended
+  automation, 1080p render performance and an audio-bearing picture/sync test remain
+  unverified.
+- Astra's exact Gate 1 request:
+  1. V29 ink-black / cold steel with local amber;
+  2. current V40 double five-rib square gate, continuous transit;
+  3. T03 "左下角的盟友" as the hero shot.
+  The approval must come from the user; no sample/full film has started.
 
 ## State
 
