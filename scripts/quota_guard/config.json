@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "workspace": "C:/Users/35596/Desktop/THE_EMPIRE_Main",
+  "task": {
+    "id": "THE_EMPIRE_V2_150s",
+    "name": "THE EMPIRE 宣传片 V2 — 150s 最终成片",
+    "root": "production/final_film/V2_150s",
+    "deliverable": "production/final_film/V2_150s/deliver/THE_EMPIRE_PROMO_1080p_V2_150s.mp4",
+    "guidelines": "production/final_film/V2_150s/DIRECTOR_GUIDELINES.md",
+    "session_since": "2026-12-17T00:00:00+08:00"
+  },
+  "monitor": {
+    "currency": "CNY",
+    "poll_interval_seconds": 20,
+    "http_timeout_seconds": 15,
+    "warn_balance": 20.0,
+    "handoff_balance": 10.0,
+    "warn_runway_minutes": 30,
+    "handoff_runway_minutes": 15,
+    "rate_window_minutes": 30,
+    "rate_min_span_minutes": 2.0,
+    "alert_repeat_minutes": 30,
+    "rearm_balance": 40.0
+  },
+  "handoff": {
+    "enabled": true,
+    "auto_dispatch": true,
+    "max_attempts": 2,
+    "state_dir": "production/quota_guard/state",
+    "handoff_dir": "production/quota_guard/handoff",
+    "include_sessions": true,
+    "recent_files": 40,
+    "include_dirs": [
+      "src",
+      "include",
+      "server",
+      "frontend",
+      "trailer",
+      "build",
+      "scripts",
+      "production/astra",
+      "production/coordination",
+      "production/prompts",
+      "production/qa",
+      "production/research",
+      "production/technical",
+      "production/orca",
+      "production/review"
+    ],
+    "include_files": [
+      "README.md",
+      "PIPELINE.md",
+      "V37.md",
+      "V38.md",
+      "AGENTS.md",
+      "Makefile",
+      "build.bat",
+      "run_v37.bat",
+      "run_game.bat",
+      "run_demo.bat",
+      "THE_EMPIRE_TRAILER_DRAFT_PLAN_V1.md",
+      "THE_EMPIRE_ASTRA_PRODUCTION_SYSTEM_REPORT.md",
+      ".env.example",
+      "production/final_film/README.md",
+      "production/final_film/CURRENT_STATE_AND_HANDOFF.md",
+      "production/final_film/timeline.json"
+    ],
+    "exclude_globs": [
+      "**/.env",
+      "**/*.log.tmp",
+      "**/production/quota_guard/**"
+    ]
+  },
+  "antigravity": {
+    "agy_path": "C:/Users/35596/AppData/Local/agy/bin/agy.exe",
+    "model_candidates": [
+      "gemini-4-neon-high",
+      "gemini-4-hydrogen-high",
+      "gemini-4-neon-xhigh",
+      "claude-sonnet-5-5-high",
+      "claude-opus-5-5-high"
+    ],
+    "min_remaining_fraction": 0.15,
+    "dangerously_skip_permissions": true,
+    "print_timeout": ""
+  }
+}

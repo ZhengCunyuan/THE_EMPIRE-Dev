@@ -1,6 +1,7 @@
 #include "bridge_api.h"
 #include "core.h"
 #include "bot.h"
+#include "combat.h"
 #include "vision.h"
 #include "skill.h"
 #include "alliance.h"
@@ -232,6 +233,8 @@ GameState *empire_create(unsigned int seed)
 {
     GameState *s = (GameState *)malloc(sizeof(GameState));
     if (!s) return NULL;
+    combat_reset_config();
+    combat_load_config("empire_config.txt");
     state_init(s, seed);
 #ifdef AI_SANDBOX_PREVIEW
     ensure_preview_resources(s);
@@ -247,6 +250,8 @@ void empire_destroy(GameState *s)
 void empire_reset(GameState *s, unsigned int seed)
 {
     if (!s) return;
+    combat_reset_config();
+    combat_load_config("empire_config.txt");
     state_init(s, seed);
 #ifdef AI_SANDBOX_PREVIEW
     ensure_preview_resources(s);
@@ -333,11 +338,15 @@ void empire_step(
     cmds[0].skillTargetFleetId = skillTargetId;
     cmds[0].requestAllyFleetId = allyTargetId;
 
+    GamePhase prevPhase = s->phase;
 #ifdef AI_SANDBOX_PREVIEW
     sandbox_preview_step(s, cmds, s->fleetCount, dt);
 #else
     state_update(s, cmds, s->fleetCount, dt);
 #endif
+    if (prevPhase != PHASE_END && s->phase == PHASE_END && !s->lesson) {
+        combat_export_report(s, "empire_battle_report.txt");
+    }
 }
 
 void empire_debug_grant_skill(GameState *s, int fleetId, int skillType)

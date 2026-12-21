@@ -38,3 +38,15 @@ browser_evidence/
 screenshots/
 public/models/*_raw.glb
 *.zip
+
+# QQ 邮箱状态通知本地配置与运行状态
+.notify.state
+.notify.log
+
+# 5. 大型本地制作媒体 / 内部归档不进公开 Git（最终片经 GitHub Release 发布；本地保留）
+/production/
+/archive/history_2026-12-18/
+# PPT 的中间渲染检查图（最终 pptx 与 assets 保留）
+/defense_ppt/render_plan_a/
+/defense_ppt/render_plan_a_v2/
+/defense_ppt/render_plan_a_v3/

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/notify.py permission \"需要你的确认\" \"Claude Code 正在等待授权或输入，请回到会话\""
+          }
+        ]
+      }
+    ]
+  }
+}

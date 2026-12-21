@@ -1,5 +1,9 @@
 # 帝国余烬 · 暗林法则 | THE EMPIRE
 
+> **AI / 协作者先读 [AI_GUIDE.md](AI_GUIDE.md)**（唯一总入口：当前状态、硬规则、省 token 读文件预算）。
+> **最新影片 V4 最终版（164 s / 1080p24，2026-12-20；公开版 2026-12-21 已去片尾个人姓名/学号）**：`THE_EMPIRE_PROMO_1080p_V4_164s.mp4`（235 MB；SHA-256 `2B3A900C…75AD`；`production/final_film/V3_cut/deliver/`，GitHub Releases 同步发布）。V4 = 44 s V4 Aurora 片头 + 120 s V3 正片 + 164 s 交响配乐；片尾/源码/PPT 的团队署名为 **THE EMPIRE 项目组**。V3 120 s、V2 150 s、V1 180 s 保留为历史版本；V1 在 `production/final_film/deliver/`。
+> 旧版规划、Astra、V1 制作中间体与重复文档已归档到 `archive/history_2026-12-18/`；本页只保留游戏当前入口。
+
 当前开发目录为 THE_EMPIRE_Main，V40 训练与观战位于 `feat/v40-training`，V39 试验版位于 `feat/v39-clarity`，V38 位于 `feat/v38-deep-space`，`main` 保留 V37。**双击 [run_v37.bat](run_v37.bat)** 开始游戏。需要 GCC、Python 3 和支持 WebGL 2 的浏览器，游戏本身无需 npm。打开 [本机游戏](http://127.0.0.1:19765/)，WebSocket 使用 19766。旧目录的 V37 服务会占用相同端口，切换前先关闭旧启动窗口。
 
 ## V40 训练与观战
@@ -26,7 +30,7 @@
 | 菜单、镜头和穿门 | `frontend/index.html`、`title_fleet_3d.js`、`title_screen.css`、`renderer.js`、`transit.js` |
 | 舰船与场景 | `frontend/shipyard.js`、`squadrons.js`、`lighting.js`、`firmament.js`、`orbital_bodies.js` |
 | 战斗、仪表与音效 | `frontend/battle_effects.js`、`tactical.js`、`cockpit.js`、`cockpit.css`、`style.css`、`sfx.js` |
-| 美术方向 | [PIPELINE.md](PIPELINE.md)、`handover_references/` 中的 V29 色调图。沿用禁用 Adobe 的约定，端口以 V37 为准 |
+| 美术方向 | [AI_GUIDE.md](AI_GUIDE.md) §7；`handover_references/` 中的 V29 色调图（旧 PIPELINE 已归档）。沿用禁用 Adobe 的约定，端口以 V37 为准 |
 | 课程、资产与宣传片 | `开发指导与头文件速查手册/`、`scripts/`、`trailer/`，按需查看 |
 
 正式玩法由 C 内核判定，Python 通过 ctypes 连接 DLL，Three.js 负责呈现。当前有 20 种技能和资源。课程资料中的早期数值及分工以实际源码为准。备用入口 `run_game.bat` 和 `run_demo.bat` 分别运行默认端口正式版与沙盒版。

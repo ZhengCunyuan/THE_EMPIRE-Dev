@@ -75,6 +75,14 @@
         </div>
       </div>
     </div>
+
+    <!-- 底部课程设计信息栏（公开版：不展示个人姓名、学号） -->
+    <footer class="fui-credits-bar" aria-label="课程设计制作者信息">
+      <div class="fui-credits-dept">南京大学新生学院 · 《智能程序设计-C》课程设计</div>
+      <div class="fui-credits-members">
+        <span>THE EMPIRE 项目组</span>
+      </div>
+    </footer>
   </section>
 
   <!-- 帝国背景档案与规则弹窗 -->
@@ -86,12 +94,16 @@
       </div>
       <div class="lore-modal-body">
         <p>星历 4192 年，横跨六大星域的黄金银河帝国因皇权核心坍缩而分崩离析。残存的六支远征舰队被随机抛入被高能星尘隔绝的<span class="lore-highlight">「暗林星渊」</span>——彼此隐没在战争迷雾之中，唯有抵近侦测或启动信标与雷达才能捕捉敌踪。</p>
-        <p>各星球轨道散落着帝国遗留的 18 种禁断科技。你可以为了生存与他人缔结最多三人的临时同盟，共享一切技能；但请铭记<span class="lore-warn">《零号皇权协定》</span>：当星渊中只剩你们这一支同盟时，停火协议将强制熔断，昔日盟友必须立即拔枪相向，直到最后一人登临王座。</p>
+        <p>各星球轨道散落着帝国遗留的 20 种禁断科技。你可以为了生存与他人缔结最多三人的临时同盟，共享一切技能；但请铭记<span class="lore-warn">《零号皇权协定》</span>：当星渊中只剩你们这一支同盟时，停火协议将强制熔断，昔日盟友必须立即拔枪相向，直到最后一人登临王座。</p>
         <div class="lore-rules-grid">
           <div class="lore-rule-card"><strong>战争迷雾</strong>星球坐标全局可见，但敌方舰队与轨道遗迹资源均隐藏在迷雾之后。</div>
           <div class="lore-rule-card"><strong>旋转激光</strong>主炮以固定角速度追随鼠标指向，按住左键持续灼烧敌舰。</div>
           <div class="lore-rule-card"><strong>结盟与背叛</strong>按 G 键向最近敌舰发起结盟并共享技能；外敌清零后自动破盟决战。</div>
           <div class="lore-rule-card"><strong>击杀吞噬</strong>摧毁敌方旗舰时，将自动继承其全部主动技能与半数永久被动增益。</div>
+        </div>
+        <div class="lore-credits-box">
+          <strong>制作者信息 · 南京大学新生学院（《智能程序设计-C》）</strong>
+          THE EMPIRE 项目组 · 课程设计作品
         </div>
       </div>
     </div>
@@ -175,6 +187,10 @@
         <span><b>WASD</b> 航行</span><span><b>左键</b> 激光</span><span><b>1–8</b> 技能</span><span><b>G</b> 结盟</span><span><b>滚轮</b> 缩放</span>
       </div>
     </footer>
+
+    <div class="cockpit-credits" aria-label="制作者信息">
+      南京大学新生学院 ·《智能程序设计-C》课程设计 · THE EMPIRE 项目组
+    </div>
 
     <div id="screenAlertFx" class="screen-alert-fx"></div>
     <div id="killToast" class="kill-toast hidden" role="status"></div>
